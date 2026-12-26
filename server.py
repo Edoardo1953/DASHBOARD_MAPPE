@@ -186,23 +186,69 @@ CITY_LOOKUP = {
 }
 
 def get_desktop_excel_path():
-    user_home = os.path.expanduser("~")
-    desktop_dir = os.path.join(user_home, "Desktop")
-    
-    for name in ["Mappe.xlsx", "mappe.xlsx", "Mappe.xls", "mappe.xls"]:
-        p = os.path.join(desktop_dir, name)
-        if os.path.exists(p):
-            return p
-            
-    matches = glob.glob(os.path.join(desktop_dir, "*mappe*.xlsx")) + glob.glob(os.path.join(desktop_dir, "*mappe*.xls"))
-    if matches:
-        return matches[0]
-        
+    # Prioritize workspace Mappe.xlsx (built from Uploads/) over Desktop
     for name in ["Mappe.xlsx", "mappe.xlsx"]:
         p = os.path.join(BASE_DIR, name)
         if os.path.exists(p):
             return p
-            
+
+    user_home = os.path.expanduser("~")
+    desktop_dir = os.path.join(user_home, "Desktop")
+
+    for name in ["Mappe.xlsx", "mappe.xlsx", "Mappe.xls", "mappe.xls"]:
+        p = os.path.join(desktop_dir, name)
+        if os.path.exists(p):
+            return p
+
+    matches = glob.glob(os.path.join(desktop_dir, "*mappe*.xlsx")) + glob.glob(os.path.join(desktop_dir, "*mappe*.xls"))
+    if matches:
+        return matches[0]
+
+    return None
+
+
+def get_uploads_data_json(force_rebuild=False):
+    """
+    Ensures data/provenienza_clienti.json and Mappe.xlsx are built and up-to-date
+    with respect to the four Excel files in Uploads/.
+    Returns the JSON payload dict, or None if Uploads/ files are not present.
+    """
+    uploads_dir = os.path.join(BASE_DIR, "Uploads")
+    json_path = os.path.join(BASE_DIR, "data", "provenienza_clienti.json")
+    required_files = [
+        os.path.join(uploads_dir, "Dados Floresta I.xlsx"),
+        os.path.join(uploads_dir, "Dados Floresta II.xlsx"),
+        os.path.join(uploads_dir, "Dados Hotel.xlsx"),
+        os.path.join(uploads_dir, "Dados Resort.xlsx"),
+    ]
+    has_uploads = all(os.path.exists(p) for p in required_files)
+
+    need_rebuild = False
+    if has_uploads:
+        if force_rebuild or not os.path.exists(json_path):
+            need_rebuild = True
+        else:
+            json_mtime = os.path.getmtime(json_path)
+            latest_upload_mtime = max(os.path.getmtime(p) for p in required_files)
+            if latest_upload_mtime > json_mtime:
+                need_rebuild = True
+
+    if need_rebuild:
+        try:
+            import build_data
+            payload, _stats = build_data.build_all(write_files=True)
+            print("Dati rigenerati con successo da Uploads/ -> Mappe.xlsx & data/provenienza_clienti.json")
+            return payload
+        except Exception as e:
+            print(f"Errore rigenerazione dati da Uploads/: {e}")
+
+    if os.path.exists(json_path):
+        try:
+            with open(json_path, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except Exception as e:
+            print(f"Errore lettura {json_path}: {e}")
+
     return None
 
 def enrich_and_save_excel(file_path, sheet_name=None):
@@ -609,10 +655,18 @@ class MapDashboardHandler(http.server.SimpleHTTPRequestHandler):
             params = urllib.parse.parse_qs(parsed.query)
             sheet = params.get("sheet", [None])[0]
             custom_path = params.get("path", [None])[0]
-            
-            excel_path = custom_path or get_desktop_excel_path()
-            res = parse_excel_file(excel_path, sheet)
-            
+            force_reload = params.get("reload", ["0"])[0] in ("1", "true", "yes")
+
+            res = None
+            if not custom_path:
+                json_payload = get_uploads_data_json(force_rebuild=force_reload)
+                if json_payload and (not sheet or sheet == json_payload.get("current_sheet")):
+                    res = json_payload
+
+            if res is None:
+                excel_path = custom_path or get_desktop_excel_path()
+                res = parse_excel_file(excel_path, sheet)
+
             self.send_response(200)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Access-Control-Allow-Origin", "*")

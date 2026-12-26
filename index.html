@@ -172,7 +172,7 @@
           <i class="ph ph-tag"></i>
           <span>Canali Prenotazione</span>
         </button>
-        <button id="btnReload" class="btn btn-primary" title="Ricarica i dati dal file Excel sul Desktop">
+        <button id="btnReload" class="btn btn-primary" title="Rigenera e ricarica i dati reali dai 4 file Excel in Uploads">
           <i class="ph ph-arrows-clockwise"></i>
           <span>Ricarica Excel</span>
         </button>
@@ -208,14 +208,14 @@
                   <button type="button" class="hotel-dropdown-btn" id="hotelDropdownBtn">
                     <div class="hotel-dropdown-selected" id="hotelDropdownSelected">
                       <img src="Loghi/Sombra marca nova sfondo trasparente senza testo.png" class="hotel-opt-logo" alt="">
-                      <span>Gruppo Sombra (Tutti i 4 Hotel)</span>
+                      <span>Gruppo Sombra (Tutte le 4 Strutture)</span>
                     </div>
                     <i class="ph ph-caret-down"></i>
                   </button>
                   <div class="hotel-dropdown-menu" id="hotelDropdownMenu"></div>
                 </div>
                 <select id="hotelFilter" class="form-control font-weight-bold" style="display: none;">
-                  <option value="">Gruppo Sombra (Tutti i 4 Hotel)</option>
+                  <option value="">Gruppo Sombra (Tutte le 4 Strutture)</option>
                 </select>
               </div>
             </div>
@@ -700,7 +700,7 @@
                   <i class="ph ph-file-xls"></i>
                   <div>
                     <strong>Database Excel Integrato</strong>
-                    <span>Dati caricati e sincronizzati automaticamente dal foglio <code>Mappe.xlsx</code>.</span>
+                    <span>Dati reali aggregati dai 4 file in <code>Uploads/</code> e sincronizzati su <code>Mappe.xlsx</code>.</span>
                   </div>
                 </div>
                 <div class="feature-badge-item">
@@ -1106,6 +1106,6 @@
   <script src="lib/xlsx.full.min.js"></script>
   <script src="lib/html2canvas.min.js"></script>
   <script src="lib/jspdf.umd.min.js"></script>
-  <script src="app.js?v=5.1"></script>
+  <script src="app.js?v=6.0"></script>
 </body>
 </html>

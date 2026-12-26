@@ -643,54 +643,70 @@ const PALETTES = {
 // Standard Worldwide Country Aliases & Normalization Map
 const COUNTRY_ALIASES = {
   'it': 'Italy', 'ita': 'Italy', 'italia': 'Italy', 'italy': 'Italy',
-  'us': 'United States of America', 'usa': 'United States of America', 'stati uniti': 'United States of America', 'united states': 'United States of America', 'usa / stati uniti': 'United States of America',
+  'us': 'United States of America', 'usa': 'United States of America', 'stati uniti': 'United States of America', 'united states': 'United States of America', 'usa / stati uniti': 'United States of America', 'estados unidos': 'United States of America',
   'br': 'Brazil', 'bra': 'Brazil', 'brasile': 'Brazil', 'brazil': 'Brazil', 'brasil': 'Brazil',
-  'fr': 'France', 'fra': 'France', 'francia': 'France', 'france': 'France',
-  'de': 'Germany', 'deu': 'Germany', 'germania': 'Germany', 'germany': 'Germany', 'deutschland': 'Germany',
-  'es': 'Spain', 'esp': 'Spain', 'spagna': 'Spain', 'spain': 'Spain', 'españa': 'Spain',
-  'uk': 'United Kingdom', 'gbr': 'United Kingdom', 'regno unito': 'United Kingdom', 'gran bretagna': 'United Kingdom', 'great britain': 'United Kingdom', 'england': 'United Kingdom', 'inghilterra': 'United Kingdom',
-  'ch': 'Switzerland', 'che': 'Switzerland', 'svizzera': 'Switzerland', 'switzerland': 'Switzerland',
+  'fr': 'France', 'fra': 'France', 'francia': 'France', 'france': 'France', 'franca': 'France',
+  'de': 'Germany', 'deu': 'Germany', 'germania': 'Germany', 'germany': 'Germany', 'deutschland': 'Germany', 'alemanha': 'Germany',
+  'es': 'Spain', 'esp': 'Spain', 'spagna': 'Spain', 'spain': 'Spain', 'españa': 'Spain', 'espanha': 'Spain',
+  'uk': 'United Kingdom', 'gbr': 'United Kingdom', 'regno unito': 'United Kingdom', 'gran bretagna': 'United Kingdom', 'great britain': 'United Kingdom', 'england': 'United Kingdom', 'inghilterra': 'United Kingdom', 'reino unido': 'United Kingdom',
+  'ch': 'Switzerland', 'che': 'Switzerland', 'svizzera': 'Switzerland', 'switzerland': 'Switzerland', 'suica': 'Switzerland',
   'at': 'Austria', 'aut': 'Austria', 'austria': 'Austria',
-  'nl': 'Netherlands', 'nld': 'Netherlands', 'olanda': 'Netherlands', 'paesi bassi': 'Netherlands',
-  'be': 'Belgium', 'bel': 'Belgium', 'belgio': 'Belgium',
-  'pt': 'Portugal', 'prt': 'Portugal', 'portogallo': 'Portugal',
-  'cn': 'China', 'chn': 'China', 'cina': 'China',
-  'jp': 'Japan', 'jpn': 'Japan', 'giappone': 'Japan',
+  'nl': 'Netherlands', 'nld': 'Netherlands', 'olanda': 'Netherlands', 'paesi bassi': 'Netherlands', 'netherlands': 'Netherlands',
+  'be': 'Belgium', 'bel': 'Belgium', 'belgio': 'Belgium', 'belgium': 'Belgium', 'belgica': 'Belgium',
+  'pt': 'Portugal', 'prt': 'Portugal', 'portogallo': 'Portugal', 'portugal': 'Portugal',
+  'cn': 'China', 'chn': 'China', 'cina': 'China', 'china': 'China',
+  'jp': 'Japan', 'jpn': 'Japan', 'giappone': 'Japan', 'japan': 'Japan',
   'in': 'India', 'ind': 'India',
-  'au': 'Australia', 'aus': 'Australia',
-  'ca': 'Canada', 'can': 'Canada',
-  'mx': 'Mexico', 'mex': 'Mexico', 'messico': 'Mexico',
+  'au': 'Australia', 'aus': 'Australia', 'australia': 'Australia',
+  'nz': 'New Zealand', 'nzl': 'New Zealand', 'nuova zelanda': 'New Zealand', 'new zealand': 'New Zealand',
+  'ca': 'Canada', 'can': 'Canada', 'canada': 'Canada',
+  'mx': 'Mexico', 'mex': 'Mexico', 'messico': 'Mexico', 'mexico': 'Mexico',
   'ar': 'Argentina', 'arg': 'Argentina', 'argentina': 'Argentina',
   'cl': 'Chile', 'chile': 'Chile', 'cile': 'Chile', 'chl': 'Chile',
-  'uy': 'Uruguay', 'uruguay': 'Uruguay',
+  'uy': 'Uruguay', 'uruguay': 'Uruguay', 'uruguai': 'Uruguay',
+  'py': 'Paraguay', 'paraguay': 'Paraguay', 'paraguai': 'Paraguay',
   'co': 'Colombia', 'colombia': 'Colombia',
   'pe': 'Peru', 'peru': 'Peru', 'perù': 'Peru',
-  'se': 'Sweden', 'svezia': 'Sweden', 'sweden': 'Sweden',
-  'no': 'Norway', 'norvegia': 'Norway', 'norway': 'Norway',
-  'dk': 'Denmark', 'danimarca': 'Denmark', 'denmark': 'Denmark',
+  'ec': 'Ecuador', 'ecuador': 'Ecuador', 'equador': 'Ecuador',
+  'se': 'Sweden', 'svezia': 'Sweden', 'sweden': 'Sweden', 'suecia': 'Sweden',
+  'no': 'Norway', 'norvegia': 'Norway', 'norway': 'Norway', 'noruega': 'Norway',
+  'dk': 'Denmark', 'danimarca': 'Denmark', 'denmark': 'Denmark', 'dinamarca': 'Denmark',
+  'fi': 'Finland', 'finlandia': 'Finland', 'finland': 'Finland',
   'ie': 'Ireland', 'irlanda': 'Ireland', 'ireland': 'Ireland',
   'pl': 'Poland', 'polonia': 'Poland', 'poland': 'Poland',
-  'ru': 'Russia', 'russia': 'Russia', 'federazione russa': 'Russia'
+  'ru': 'Russia', 'russia': 'Russia', 'federazione russa': 'Russia',
+  'lu': 'Luxembourg', 'lussemburgo': 'Luxembourg', 'luxembourg': 'Luxembourg', 'luxemburgo': 'Luxembourg',
+  'gr': 'Greece', 'grecia': 'Greece', 'greece': 'Greece',
+  'il': 'Israel', 'israele': 'Israel', 'israel': 'Israel',
+  'sk': 'Slovakia', 'slovacchia': 'Slovakia', 'slovakia': 'Slovakia',
+  'tr': 'Turkey', 'turchia': 'Turkey', 'turkey': 'Turkey', 'turquia': 'Turkey',
+  'za': 'South Africa', 'sudafrica': 'South Africa', 'south africa': 'South Africa', 'africa do sul': 'South Africa',
+  'mz': 'Mozambique', 'mozambico': 'Mozambique', 'mozambique': 'Mozambique', 'mocambique': 'Mozambique',
+  'dz': 'Algeria', 'algeria': 'Algeria', 'argelia': 'Algeria',
+  'kw': 'Kuwait', 'kuwait': 'Kuwait',
+  'sa': 'Saudi Arabia', 'arabia saudita': 'Saudi Arabia', 'saudi arabia': 'Saudi Arabia',
+  'ae': 'United Arab Emirates', 'emirati arabi uniti': 'United Arab Emirates', 'united arab emirates': 'United Arab Emirates'
 };
 
 // Country to ISO2 2-letter code mapping
 const COUNTRY_TO_ISO2 = {
   'it': 'it', 'ita': 'it', 'italia': 'it', 'italy': 'it',
   'br': 'br', 'bra': 'br', 'brasil': 'br', 'brasile': 'br', 'brazil': 'br',
-  'fr': 'fr', 'fra': 'fr', 'francia': 'fr', 'france': 'fr',
-  'de': 'de', 'deu': 'de', 'germania': 'de', 'germany': 'de', 'deutschland': 'de',
-  'es': 'es', 'esp': 'es', 'spagna': 'es', 'spain': 'es', 'espana': 'es', 'españa': 'es',
+  'fr': 'fr', 'fra': 'fr', 'francia': 'fr', 'france': 'fr', 'franca': 'fr',
+  'de': 'de', 'deu': 'de', 'germania': 'de', 'germany': 'de', 'deutschland': 'de', 'alemanha': 'de',
+  'es': 'es', 'esp': 'es', 'spagna': 'es', 'spain': 'es', 'espana': 'es', 'españa': 'es', 'espanha': 'es',
   'pt': 'pt', 'prt': 'pt', 'portogallo': 'pt', 'portugal': 'pt',
-  'gb': 'gb', 'gbr': 'gb', 'uk': 'gb', 'regno unito': 'gb', 'gran bretagna': 'gb', 'great britain': 'gb', 'united kingdom': 'gb', 'england': 'gb', 'inghilterra': 'gb',
-  'us': 'us', 'usa': 'us', 'stati uniti': 'us', 'stati uniti damerica': 'us', 'stati uniti d\'america': 'us', 'united states': 'us', 'united states of america': 'us',
-  'ch': 'ch', 'che': 'ch', 'svizzera': 'ch', 'switzerland': 'ch', 'suisse': 'ch', 'schweiz': 'ch',
+  'gb': 'gb', 'gbr': 'gb', 'uk': 'gb', 'regno unito': 'gb', 'gran bretagna': 'gb', 'great britain': 'gb', 'united kingdom': 'gb', 'england': 'gb', 'inghilterra': 'gb', 'reino unido': 'gb',
+  'us': 'us', 'usa': 'us', 'stati uniti': 'us', 'stati uniti damerica': 'us', 'stati uniti d\'america': 'us', 'united states': 'us', 'united states of america': 'us', 'estados unidos': 'us',
+  'ch': 'ch', 'che': 'ch', 'svizzera': 'ch', 'switzerland': 'ch', 'suisse': 'ch', 'schweiz': 'ch', 'suica': 'ch',
   'at': 'at', 'aut': 'at', 'austria': 'at', 'osterreich': 'at', 'österreich': 'at',
   'nl': 'nl', 'nld': 'nl', 'olanda': 'nl', 'paesi bassi': 'nl', 'netherlands': 'nl', 'holland': 'nl',
-  'be': 'be', 'bel': 'be', 'belgio': 'be', 'belgium': 'be', 'belgique': 'be',
+  'be': 'be', 'bel': 'be', 'belgio': 'be', 'belgium': 'be', 'belgique': 'be', 'belgica': 'be',
+  'lu': 'lu', 'lux': 'lu', 'lussemburgo': 'lu', 'luxembourg': 'lu', 'luxemburgo': 'lu',
   'ar': 'ar', 'arg': 'ar', 'argentina': 'ar',
   'cl': 'cl', 'chl': 'cl', 'cile': 'cl', 'chile': 'cl',
-  'uy': 'uy', 'ury': 'uy', 'uruguay': 'uy',
-  'py': 'py', 'pry': 'py', 'paraguay': 'py',
+  'uy': 'uy', 'ury': 'uy', 'uruguay': 'uy', 'uruguai': 'uy',
+  'py': 'py', 'pry': 'py', 'paraguay': 'py', 'paraguai': 'py',
   'co': 'co', 'col': 'co', 'colombia': 'co',
   'pe': 'pe', 'per': 'pe', 'peru': 'pe', 'perù': 'pe',
   'mx': 'mx', 'mex': 'mx', 'messico': 'mx', 'mexico': 'mx',
@@ -701,16 +717,17 @@ const COUNTRY_TO_ISO2 = {
   'cn': 'cn', 'chn': 'cn', 'cina': 'cn', 'china': 'cn',
   'in': 'in', 'ind': 'in', 'india': 'in',
   'ru': 'ru', 'rus': 'ru', 'russia': 'ru', 'federazione russa': 'ru', 'russian federation': 'ru',
-  'se': 'se', 'swe': 'se', 'svezia': 'se', 'sweden': 'se',
-  'no': 'no', 'nor': 'no', 'norvegia': 'no', 'norway': 'no',
-  'dk': 'dk', 'dnk': 'dk', 'danimarca': 'dk', 'denmark': 'dk',
+  'se': 'se', 'swe': 'se', 'svezia': 'se', 'sweden': 'se', 'suecia': 'se',
+  'no': 'no', 'nor': 'no', 'norvegia': 'no', 'norway': 'no', 'noruega': 'no',
+  'dk': 'dk', 'dnk': 'dk', 'danimarca': 'dk', 'denmark': 'dk', 'dinamarca': 'dk',
   'fi': 'fi', 'fin': 'fi', 'finlandia': 'fi', 'finland': 'fi',
   'pl': 'pl', 'pol': 'pl', 'polonia': 'pl', 'poland': 'pl',
   'ie': 'ie', 'irl': 'ie', 'irlanda': 'ie', 'ireland': 'ie',
   'gr': 'gr', 'grc': 'gr', 'grecia': 'gr', 'greece': 'gr',
-  'tr': 'tr', 'tur': 'tr', 'turchia': 'tr', 'turkey': 'tr',
+  'tr': 'tr', 'tur': 'tr', 'turchia': 'tr', 'turkey': 'tr', 'turquia': 'tr',
   'hr': 'hr', 'hrv': 'hr', 'croazia': 'hr', 'croatia': 'hr',
   'cz': 'cz', 'cze': 'cz', 'repubblica ceca': 'cz', 'czech republic': 'cz', 'czechia': 'cz',
+  'sk': 'sk', 'svk': 'sk', 'slovacchia': 'sk', 'slovakia': 'sk',
   'hu': 'hu', 'hun': 'hu', 'ungheria': 'hu', 'hungary': 'hu',
   'ro': 'ro', 'rou': 'ro', 'romania': 'ro',
   'bg': 'bg', 'bgr': 'bg', 'bulgaria': 'bg',
@@ -724,12 +741,16 @@ const COUNTRY_TO_ISO2 = {
   'ph': 'ph', 'phl': 'ph', 'filippine': 'ph', 'philippines': 'ph',
   'il': 'il', 'isr': 'il', 'israele': 'il', 'israel': 'il',
   'ae': 'ae', 'are': 'ae', 'emirati arabi uniti': 'ae', 'united arab emirates': 'ae', 'uae': 'ae',
+  'sa': 'sa', 'sau': 'sa', 'arabia saudita': 'sa', 'saudi arabia': 'sa',
+  'kw': 'kw', 'kwt': 'kw', 'kuwait': 'kw',
   'eg': 'eg', 'egy': 'eg', 'egitto': 'eg', 'egypt': 'eg',
   'ma': 'ma', 'mar': 'ma', 'marocco': 'ma', 'morocco': 'ma',
-  'za': 'za', 'zaf': 'za', 'sudafrica': 'za', 'south africa': 'za',
+  'dz': 'dz', 'dza': 'dz', 'algeria': 'dz', 'argelia': 'dz',
+  'mz': 'mz', 'moz': 'mz', 'mozambico': 'mz', 'mozambique': 'mz', 'mocambique': 'mz',
+  'za': 'za', 'zaf': 'za', 'sudafrica': 'za', 'south africa': 'za', 'africa do sul': 'za',
   've': 've', 'ven': 've', 'venezuela': 've',
   'bo': 'bo', 'bol': 'bo', 'bolivia': 'bo',
-  'ec': 'ec', 'ecu': 'ec', 'ecuador': 'ec',
+  'ec': 'ec', 'ecu': 'ec', 'ecuador': 'ec', 'equador': 'ec',
   'pa': 'pa', 'pan': 'pa', 'panama': 'pa',
   'cr': 'cr', 'cri': 'cr', 'costa rica': 'cr',
   'cu': 'cu', 'cub': 'cu', 'cuba': 'cu',
@@ -753,13 +774,33 @@ const COUNTRY_FLAGS = {
   'paesi bassi': '🇳🇱', 'netherlands': '🇳🇱', 'olanda': '🇳🇱', 'nl': '🇳🇱',
   'austria': '🇦🇹', 'at': '🇦🇹',
   'belgio': '🇧🇪', 'belgium': '🇧🇪', 'be': '🇧🇪',
+  'lussemburgo': '🇱🇺', 'luxembourg': '🇱🇺', 'lu': '🇱🇺',
   'canada': '🇨🇦', 'ca': '🇨🇦',
   'australia': '🇦🇺', 'au': '🇦🇺',
+  'nuova zelanda': '🇳🇿', 'new zealand': '🇳🇿', 'nz': '🇳🇿',
   'giappone': '🇯🇵', 'japan': '🇯🇵', 'jp': '🇯🇵',
   'cina': '🇨🇳', 'china': '🇨🇳', 'cn': '🇨🇳',
   'uruguay': '🇺🇾', 'uy': '🇺🇾',
+  'paraguay': '🇵🇾', 'py': '🇵🇾',
   'colombia': '🇨🇴', 'co': '🇨🇴',
-  'messico': '🇲🇽', 'mexico': '🇲🇽', 'mx': '🇲🇽'
+  'ecuador': '🇪🇨', 'ec': '🇪🇨',
+  'messico': '🇲🇽', 'mexico': '🇲🇽', 'mx': '🇲🇽',
+  'norvegia': '🇳🇴', 'norway': '🇳🇴', 'no': '🇳🇴',
+  'svezia': '🇸🇪', 'sweden': '🇸🇪', 'se': '🇸🇪',
+  'danimarca': '🇩🇰', 'denmark': '🇩🇰', 'dk': '🇩🇰',
+  'finlandia': '🇫🇮', 'finland': '🇫🇮', 'fi': '🇫🇮',
+  'irlanda': '🇮🇪', 'ireland': '🇮🇪', 'ie': '🇮🇪',
+  'polonia': '🇵🇱', 'poland': '🇵🇱', 'pl': '🇵🇱',
+  'grecia': '🇬🇷', 'greece': '🇬🇷', 'gr': '🇬🇷',
+  'slovacchia': '🇸🇰', 'slovakia': '🇸🇰', 'sk': '🇸🇰',
+  'turchia': '🇹🇷', 'turkey': '🇹🇷', 'tr': '🇹🇷',
+  'israele': '🇮🇱', 'israel': '🇮🇱', 'il': '🇮🇱',
+  'sudafrica': '🇿🇦', 'south africa': '🇿🇦', 'za': '🇿🇦',
+  'mozambico': '🇲🇿', 'mozambique': '🇲🇿', 'mz': '🇲🇿',
+  'algeria': '🇩🇿', 'dz': '🇩🇿',
+  'kuwait': '🇰🇼', 'kw': '🇰🇼',
+  'arabia saudita': '🇸🇦', 'saudi arabia': '🇸🇦', 'sa': '🇸🇦',
+  'emirati arabi uniti': '🇦🇪', 'united arab emirates': '🇦🇪', 'ae': '🇦🇪'
 };
 
 // Helper to get ISO2 code from country name or alias
@@ -1190,7 +1231,7 @@ function createSpotlightMask(targetCountryFeature) {
 }
 
 // Fetch Excel Data (supports both local Python API and GitHub Pages static mode)
-async function fetchExcelData(sheetName = null) {
+async function fetchExcelData(sheetName = null, forceReload = false) {
   showLoading('Caricamento dati Hotel...');
   try {
     let result = null;
@@ -1199,8 +1240,11 @@ async function fetchExcelData(sheetName = null) {
     // 1. If running on localhost with Python backend active, fetch from /api/data
     if (isLocalhost) {
       try {
-        const url = sheetName ? `/api/data?sheet=${encodeURIComponent(sheetName)}` : '/api/data';
-        const resp = await fetch(url);
+        const params = [];
+        if (sheetName) params.push(`sheet=${encodeURIComponent(sheetName)}`);
+        if (forceReload) params.push('reload=1');
+        const url = params.length ? `/api/data?${params.join('&')}` : '/api/data';
+        const resp = await fetch(url, { cache: 'no-cache' });
         if (resp.ok) {
           const json = await resp.json();
           if (json && json.success) {
@@ -1212,7 +1256,24 @@ async function fetchExcelData(sheetName = null) {
       }
     }
 
-    // 2. If running on GitHub Pages or if API failed, read Mappe.xlsx directly in browser via SheetJS
+    // 2. If running on GitHub Pages or if API failed, try fast static JSON first
+    if (!result || !result.success) {
+      const jsonCandidates = ['data/provenienza_clienti.json', './data/provenienza_clienti.json', '/DASHBOARD_MAPPE/data/provenienza_clienti.json'];
+      for (let jp of jsonCandidates) {
+        try {
+          const r = await fetch(jp, { cache: 'no-cache' });
+          if (r.ok) {
+            const json = await r.json();
+            if (json && json.success) {
+              result = json;
+              break;
+            }
+          }
+        } catch (errJson) {}
+      }
+    }
+
+    // 3. Fallback: read Mappe.xlsx directly in browser via SheetJS
     if (!result || !result.success) {
       try {
         const candidatePaths = ['Mappe.xlsx', './Mappe.xlsx', '/DASHBOARD_MAPPE/Mappe.xlsx'];
@@ -1542,6 +1603,8 @@ function setupControls() {
       opt.value = m;
       let label = m;
       if (/clienti|ospiti|presenze/i.test(m)) label = `👥 ${m} (Numero Ospiti)`;
+      else if (/prenotazion/i.test(m)) label = `🛏️ ${m} (Prenotazioni)`;
+      else if (/notti|room/i.test(m)) label = `🌙 ${m} (Pernottamenti)`;
       else if (/%|percent/i.test(m)) label = `📊 ${m} (Quota %)`;
       opt.textContent = label;
       metricSelect.appendChild(opt);
@@ -1664,11 +1727,11 @@ function getFilteredRows() {
   const targetCountry = state.countryFilter ? String(state.countryFilter).trim() : '';
 
   return state.excelData.filter(r => {
-    // Hotel filter
-    if (state.hotelFilter && hCol && r[hCol]) {
-      const hVal = String(r[hCol]).toLowerCase();
-      const fVal = state.hotelFilter.toLowerCase();
-      if (!hVal.includes(fVal) && !fVal.includes(hVal)) return false;
+    // Hotel filter (exact case-insensitive match)
+    if (state.hotelFilter && hCol) {
+      const hVal = String(r[hCol] || '').trim().toLowerCase();
+      const fVal = state.hotelFilter.trim().toLowerCase();
+      if (hVal !== fVal) return false;
     }
     // Year filter
     if (state.yearFilter && yCol && String(r[yCol]) !== String(state.yearFilter)) return false;
@@ -1694,6 +1757,26 @@ function getFilteredRows() {
   });
 }
 
+// Helper: return the country with the most guests in excelData (fallback 'BRASILE')
+function getTopCountryInData() {
+  const cCol = state.columns.country;
+  if (!cCol || !state.excelData || state.excelData.length === 0) return 'BRASILE';
+  const mCol = state.columns.all.find(c => /clienti|ospiti|presenze/i.test(c)) || state.activeMetric;
+  const totals = {};
+  state.excelData.forEach(r => {
+    const c = r[cCol] ? String(r[cCol]).trim().toUpperCase() : '';
+    if (!c) return;
+    const v = Number(r[mCol]) || 1;
+    totals[c] = (totals[c] || 0) + v;
+  });
+  let best = 'BRASILE';
+  let bestVal = -1;
+  Object.entries(totals).forEach(([c, v]) => {
+    if (v > bestVal) { bestVal = v; best = c; }
+  });
+  return best;
+}
+
 // Aggregate Data based on active Filters and Level
 function getAggregatedData() {
   const level = state.activeLevel;
@@ -1705,8 +1788,7 @@ function getAggregatedData() {
 
   // When drilling down to region or province, ensure a country is selected
   if ((level === 'region' || level === 'province') && !state.countryFilter) {
-    const firstCountry = cCol ? (state.excelData.find(r => r[cCol]) || {})[cCol] || 'BRASILE' : 'BRASILE';
-    state.countryFilter = String(firstCountry).toUpperCase();
+    state.countryFilter = getTopCountryInData();
     const cSelect = document.getElementById('countryFilter');
     if (cSelect) cSelect.value = state.countryFilter;
     updateRegionFilter();
@@ -1892,6 +1974,7 @@ function findFeatureData(feature, aggregated, level) {
 
     if (!normReg && !normSigla) return null;
 
+    // Pass 1: exact normalized match or alias / city lookup match across ALL keys
     for (let k of normKeys) {
       if ((normReg && k.normalized === normReg) || (normSigla && k.normalized === normSigla)) {
         return aggregated.items[k.original];
@@ -1912,7 +1995,9 @@ function findFeatureData(feature, aggregated, level) {
           return aggregated.items[k.original];
         }
       }
-      // Safe substring match only for long distinct strings
+    }
+    // Pass 2: safe substring match only if Pass 1 found nothing
+    for (let k of normKeys) {
       if (normReg.length >= 6 && k.normalized.length >= 6 && (normReg.includes(k.normalized) || k.normalized.includes(normReg))) {
         return aggregated.items[k.original];
       }
@@ -1925,6 +2010,7 @@ function findFeatureData(feature, aggregated, level) {
 
     if (!normProv && !normAcr) return null;
 
+    // Pass 1: exact normalized match or alias / code / city lookup match across ALL keys
     for (let k of normKeys) {
       if ((normProv && k.normalized === normProv) || (normAcr && k.normalized === normAcr)) {
         return aggregated.items[k.original];
@@ -1950,7 +2036,9 @@ function findFeatureData(feature, aggregated, level) {
           return aggregated.items[k.original];
         }
       }
-      // Safe substring match only for long distinct strings
+    }
+    // Pass 2: safe substring match only if Pass 1 found nothing
+    for (let k of normKeys) {
       if (normProv.length >= 6 && k.normalized.length >= 6 && (normProv.includes(k.normalized) || k.normalized.includes(normProv))) {
         return aggregated.items[k.original];
       }
@@ -2064,9 +2152,10 @@ function renderMap(aggregated) {
   }
 
   // 3. Render Main GeoJSON Features Layer (Foreground)
+  const matchLevel = (level === 'country' && state.countryFilter) ? 'region' : level;
   state.geoJsonLayer = L.geoJSON(geoDataToUse, {
     style: feature => {
-      const dataItem = findFeatureData(feature, aggregated, level);
+      const dataItem = findFeatureData(feature, aggregated, matchLevel);
       const hasData = dataItem !== null && dataItem.value !== undefined;
       const fillColor = hasData ? getColor(dataItem.value, aggregated.min, aggregated.max, state.activePalette) : '#f8fafc';
       
@@ -2081,7 +2170,7 @@ function renderMap(aggregated) {
     onEachFeature: (feature, layer) => {
       const props = feature.properties || {};
       const name = props.prov_name || props.reg_name || props.name || props.NAME || props.Estado || 'Area';
-      const dataItem = findFeatureData(feature, aggregated, level);
+      const dataItem = findFeatureData(feature, aggregated, matchLevel);
 
       // MultiPolygon centering: calculate center on the largest polygon (mainland)
       if (feature.geometry && feature.geometry.type === 'MultiPolygon') {
@@ -2372,7 +2461,9 @@ function updateKPIs(aggregated) {
 function updateDataTable() {
   const headerRow = document.getElementById('tableHeaderRow');
   const tbody = document.getElementById('tableBody');
-  const filterVal = (document.getElementById('tableFilter').value || '').toLowerCase();
+  if (!headerRow || !tbody) return;
+  const filterInput = document.getElementById('tableFilter');
+  const filterVal = (filterInput ? filterInput.value : '').toLowerCase();
 
   headerRow.innerHTML = '';
   tbody.innerHTML = '';
@@ -2394,7 +2485,8 @@ function updateDataTable() {
     });
   }
 
-  document.getElementById('tableRowCount').textContent = filtered.length;
+  const rowCountEl = document.getElementById('tableRowCount');
+  if (rowCountEl) rowCountEl.textContent = filtered.length;
 
   const cCol = state.columns.country;
   const rCol = state.columns.region;
@@ -2556,10 +2648,8 @@ function renderChannelTable() {
   // Filter records by active hotel and active period
   let filtered = state.excelData || [];
   if (state.hotelFilter && hCol) {
-    filtered = filtered.filter(r => {
-      const v = String(r[hCol] || '').toLowerCase();
-      return v.includes(state.hotelFilter.toLowerCase()) || state.hotelFilter.toLowerCase().includes(v);
-    });
+    const fVal = state.hotelFilter.trim().toLowerCase();
+    filtered = filtered.filter(r => String(r[hCol] || '').trim().toLowerCase() === fVal);
   }
   if (state.yearFilter && yCol) {
     filtered = filtered.filter(r => String(r[yCol]) === String(state.yearFilter));
@@ -2597,7 +2687,17 @@ function renderChannelTable() {
 
     if (!strCh || strCh === '-' || strCh === 'NULL' || strCh === 'UNDEFINED' || strCh === 'NON SPECIFICATO') {
       unspecGuests += val;
-    } else if (strCh.includes('PRIVAT') || strCh.includes('DIRET') || strCh.includes('DIRECT') || strCh.includes('SITO') || strCh.includes('WALK')) {
+    } else if (
+      strCh.includes('PRIVAT') ||
+      strCh.includes('DIRET') ||
+      strCh.includes('DIRECT') ||
+      strCh.includes('SITO') ||
+      strCh.includes('WALK') ||
+      strCh.includes('PARTICULAR') ||
+      strCh.includes('MOTOR DE RESERVAS') ||
+      strCh.includes('BALCÃO') ||
+      strCh.includes('BALCAO')
+    ) {
       directGuests += val;
     } else {
       // It's an Agency / OTA (Booking, Expedia, CVC, etc.)
@@ -3001,7 +3101,17 @@ function canonicalizeChannelName(rawCh) {
   if (ch.includes('EXPEDIA')) return 'EXPEDIA';
   if (ch.includes('CVC')) return 'CVC';
   if (ch.includes('AIRBNB')) return 'AIRBNB';
-  if (ch.includes('PRIVAT') || ch.includes('DIRET') || ch.includes('DIRECT') || ch.includes('SITO') || ch.includes('WALK')) return 'PRIVATI';
+  if (
+    ch.includes('PRIVAT') ||
+    ch.includes('DIRET') ||
+    ch.includes('DIRECT') ||
+    ch.includes('SITO') ||
+    ch.includes('WALK') ||
+    ch.includes('PARTICULAR') ||
+    ch.includes('MOTOR DE RESERVAS') ||
+    ch.includes('BALCÃO') ||
+    ch.includes('BALCAO')
+  ) return 'PRIVATI';
   if (ch.includes('NON SPECIFICATO') || ch.includes('NON INDICATO') || ch === '-' || ch === 'NULL' || ch === 'UNDEFINED') return 'NON SPECIFICATO';
   return ch;
 }
@@ -3013,9 +3123,13 @@ function renderClientiView() {
   const filteredRows = getFilteredRows();
   const clientCol = state.columns.all.find(c => /clienti|ospiti|presenze|pernottamenti|vendite/i.test(c)) || state.activeMetric;
   const hCol = state.columns.hotel;
+  const yCol = state.columns.year;
   const moCol = state.columns.month;
   const cCol = state.columns.country;
   const cityCol = state.columns.city;
+
+  const distinctYears = yCol ? [...new Set(filteredRows.map(r => r[yCol]).filter(v => v !== null && v !== undefined && v !== ''))] : [];
+  const multiYearMode = !state.yearFilter && distinctYears.length > 1;
 
   let totalGuests = 0;
   const hotelGuests = {};
@@ -3037,9 +3151,18 @@ function renderClientiView() {
     const h = (hCol && r[hCol]) ? String(r[hCol]).trim() : 'Altro';
     hotelGuests[h] = (hotelGuests[h] || 0) + gVal;
 
-    // By Month
-    const m = (moCol && r[moCol]) ? String(r[moCol]).trim() : 'N/D';
-    monthGuests[m] = (monthGuests[m] || 0) + gVal;
+    // By Month (YYYY-MM when multiple years active)
+    const rawM = (moCol && r[moCol] !== null && r[moCol] !== undefined && r[moCol] !== '') ? parseInt(r[moCol], 10) : NaN;
+    const rawY = (yCol && r[yCol] !== null && r[yCol] !== undefined && r[yCol] !== '') ? parseInt(r[yCol], 10) : NaN;
+    let mKey = 'N/D';
+    if (!isNaN(rawM)) {
+      if (multiYearMode && !isNaN(rawY)) {
+        mKey = `${rawY}-${String(rawM).padStart(2, '0')}`;
+      } else {
+        mKey = String(rawM);
+      }
+    }
+    monthGuests[mKey] = (monthGuests[mKey] || 0) + gVal;
 
     // By Country
     const c = (cCol && r[cCol]) ? String(r[cCol]).trim() : 'Non indicato';
@@ -3063,8 +3186,8 @@ function renderClientiView() {
   });
   const topCountryPct = totalGuests > 0 ? ((maxCGuests / totalGuests) * 100).toFixed(1) : '0.0';
 
-  // Monthly avg
-  const activeMonthsCount = Object.keys(monthGuests).length || 1;
+  // Monthly avg (across active year-months, excluding N/D)
+  const activeMonthsCount = Object.keys(monthGuests).filter(k => k !== 'N/D').length || 1;
   const monthlyAvg = Math.round(totalGuests / activeMonthsCount);
 
   // Update KPI Cards
@@ -3135,8 +3258,18 @@ function renderClientiView() {
   const ctxMonth = document.getElementById('chartMonthlyTrend');
   if (ctxMonth) {
     if (state.charts.monthlyTrend) state.charts.monthlyTrend.destroy();
-    const sortedMonths = Object.keys(monthGuests).sort((a, b) => parseInt(a) - parseInt(b));
-    const mLabels = sortedMonths.map(m => MONTH_NAMES[parseInt(m)] || `Mese ${m}`);
+    const sortedMonths = Object.keys(monthGuests).filter(k => k !== 'N/D').sort((a, b) => {
+      if (a.includes('-') && b.includes('-')) return a.localeCompare(b);
+      return parseInt(a, 10) - parseInt(b, 10);
+    });
+    const mLabels = sortedMonths.map(k => {
+      if (k.includes('-')) {
+        const [yy, mm] = k.split('-');
+        const mShort = (MONTH_NAMES[parseInt(mm, 10)] || `M${mm}`).slice(0, 3);
+        return `${mShort} ${yy.slice(2)}`;
+      }
+      return MONTH_NAMES[parseInt(k, 10)] || `Mese ${k}`;
+    });
     const mData = sortedMonths.map(m => monthGuests[m]);
 
     state.charts.monthlyTrend = new Chart(ctxMonth, {
@@ -3266,7 +3399,7 @@ function renderCanaliPageView() {
     if (!rawCh || rawCh === '' || /non specificato/i.test(rawCh) || /non indicato/i.test(rawCh)) {
       directGroup['NON SPECIFICATO'] += gVal;
       channelByHotel[h].direct += gVal;
-    } else if (/privat/i.test(rawCh) || /diret/i.test(rawCh)) {
+    } else if (/privat|diret|direct|particular|motor de reservas|balc[aã]o|walk/i.test(rawCh)) {
       directGroup['PRIVATI'] += gVal;
       channelByHotel[h].direct += gVal;
     } else {
@@ -3469,6 +3602,8 @@ function getVisibleDbHeaders() {
   return filtered;
 }
 
+let dbShowAllRows = false;
+
 function renderDatabaseView() {
   const headers = getVisibleDbHeaders();
   const thead = document.getElementById('dbTableHeaderRow');
@@ -3492,7 +3627,10 @@ function renderDatabaseView() {
     if (rows.length === 0) {
       tbody.innerHTML = `<tr><td colspan="${headers.length || 1}" style="text-align:center; padding:20px; color:#94a3b8;">Nessun record trovato</td></tr>`;
     } else {
-      tbody.innerHTML = rows.map(r => {
+      const MAX_PREVIEW = 300;
+      const limit = dbShowAllRows ? rows.length : Math.min(rows.length, MAX_PREVIEW);
+      const visibleRows = rows.slice(0, limit);
+      let html = visibleRows.map(r => {
         const cells = headers.map(h => {
           let val = r[h];
           if (val === null || val === undefined || String(val).trim() === '') val = '-';
@@ -3508,6 +3646,11 @@ function renderDatabaseView() {
         }).join('');
         return `<tr>${cells}</tr>`;
       }).join('');
+
+      if (!dbShowAllRows && rows.length > MAX_PREVIEW) {
+        html += `<tr><td colspan="${headers.length || 1}" style="text-align:center; padding:14px; background:#f8fafc; color:#475569;">Visualizzati i primi <strong>${formatNumber(MAX_PREVIEW)}</strong> di <strong>${formatNumber(rows.length)}</strong> record. Usa la ricerca o l'esportazione Excel per consultare tutto, oppure <button type="button" class="btn btn-secondary btn-sm" style="margin-left:8px;" onclick="dbShowAllRows=true; renderDatabaseView();">Mostra tutti</button></td></tr>`;
+      }
+      tbody.innerHTML = html;
     }
   }
 }
@@ -3591,23 +3734,20 @@ function setupEventListeners() {
         if (cSelect) cSelect.value = '';
         updateRegionFilter();
       } else if (state.activeLevel === 'region' && !state.countryFilter) {
-        // If clicking Regioni without a selected country, default to first country (e.g. BRASILE)
-        const cCol = state.columns.country;
-        const firstCountry = cCol ? (state.excelData.find(r => r[cCol]) || {})[cCol] || 'BRASILE' : 'BRASILE';
-        state.countryFilter = String(firstCountry).toUpperCase();
+        // If clicking Regioni without a selected country, default to top country (BRASILE)
+        state.countryFilter = getTopCountryInData();
         const cSelect = document.getElementById('countryFilter');
         if (cSelect) cSelect.value = state.countryFilter;
         updateRegionFilter();
       } else if (state.activeLevel === 'province' && !state.countryFilter) {
-        const cCol = state.columns.country;
-        const firstCountry = cCol ? (state.excelData.find(r => r[cCol]) || {})[cCol] || 'BRASILE' : 'BRASILE';
-        const normCountry = normalizeStr(firstCountry);
+        const topCountry = getTopCountryInData();
+        const normCountry = normalizeStr(topCountry);
         if (normCountry.includes('ita')) {
           state.countryFilter = 'ITALIA';
         } else if (normCountry.includes('bra')) {
           state.countryFilter = 'BRASILE';
         } else {
-          state.countryFilter = String(firstCountry).toUpperCase();
+          state.countryFilter = topCountry;
         }
         const cSelect = document.getElementById('countryFilter');
         if (cSelect && state.countryFilter) cSelect.value = state.countryFilter;
@@ -3755,7 +3895,7 @@ function setupEventListeners() {
   const btnExport = document.getElementById('btnExportExcel');
   if (btnExport) btnExport.addEventListener('click', exportMapToExcel);
   document.getElementById('btnReload').addEventListener('click', () => {
-    fetchExcelData(state.currentSheet);
+    fetchExcelData(state.currentSheet, true);
   });
 
   // Channel Modal Controls
