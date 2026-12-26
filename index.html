@@ -20,7 +20,7 @@
   <link rel="stylesheet" href="lib/leaflet.css">
   
   <!-- Custom Style -->
-  <link rel="stylesheet" href="style.css?v=6.0">
+  <link rel="stylesheet" href="style.css?v=6.1">
 </head>
 <body>
   <!-- Login Overlay (Accesso Riservato Sombra Suite) -->
@@ -507,11 +507,14 @@
               <div class="chart-header">
                 <div>
                   <h3 class="chart-title">Quote di Mercato Canali</h3>
-                  <p class="chart-subtitle">Ripartizione percentuale Privati vs OTA</p>
+                  <p class="chart-subtitle">Principali canali di prenotazione (Ospiti e Quote %)</p>
                 </div>
-                <span class="badge-tag">Quote %</span>
+                <button type="button" id="btnAllChannelsChart" class="btn-all-channels-pill" title="Apri il grafico completo con tutti i canali">
+                  <i class="ph ph-chart-donut"></i>
+                  <span>Tutti i Canali</span>
+                </button>
               </div>
-              <div class="chart-canvas-container flex-center">
+              <div class="chart-canvas-container">
                 <canvas id="chartChannelShare"></canvas>
               </div>
             </div>
@@ -519,7 +522,7 @@
             <div class="chart-card">
               <div class="chart-header">
                 <div>
-                  <h3 class="chart-title">Canali per Singolo Hotel</h3>
+                  <h3 class="chart-title">Canali per Singola Struttura</h3>
                   <p class="chart-subtitle">Confronto canali di prenotazione tra le strutture</p>
                 </div>
                 <span class="badge-tag">Confronto</span>
@@ -1114,6 +1117,31 @@
     </div>
   </div>
 
+  <!-- All Channels Doughnut Chart Modal -->
+  <div id="allChannelsChartModal" class="modal-overlay hidden">
+    <div class="modal-card all-channels-modal-card">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <span class="modal-icon"><i class="ph ph-chart-donut" style="color:#083361;"></i></span>
+          <div>
+            <h3>Tutti i Canali di Prenotazione</h3>
+            <p class="modal-subtitle" id="allChannelsModalSubtitle">Distribuzione completa di tutti i canali attivi</p>
+          </div>
+        </div>
+        <button id="btnCloseAllChannelsModal" class="modal-close-btn" title="Chiudi">✕</button>
+      </div>
+      <div class="modal-body" style="padding: 18px 22px;">
+        <div class="all-channels-canvas-wrap">
+          <canvas id="chartAllChannelsDonut"></canvas>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <span class="modal-footer-note">💡 Passa il mouse sulle sezioni per leggere ospiti e quota %</span>
+        <button id="btnCloseAllChannelsModalBtn" class="btn btn-primary btn-sm">Chiudi</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Success Toast Notification -->
   <div id="toastNotification" class="toast-notification hidden">
     <span class="toast-icon">✅</span>
@@ -1131,6 +1159,6 @@
   <script src="lib/xlsx.full.min.js"></script>
   <script src="lib/html2canvas.min.js"></script>
   <script src="lib/jspdf.umd.min.js"></script>
-  <script src="app.js?v=6.1"></script>
+  <script src="app.js?v=6.3"></script>
 </body>
 </html>

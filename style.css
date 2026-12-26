@@ -1768,6 +1768,57 @@ body {
   }
 }
 
+.btn-all-channels-pill {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid #bfdbfe;
+  background: #eff6ff;
+  color: var(--sombra-blue);
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: var(--transition);
+}
+
+.btn-all-channels-pill i {
+  font-size: 0.95rem;
+  color: var(--primary);
+}
+
+.btn-all-channels-pill:hover {
+  background: var(--sombra-blue);
+  border-color: var(--sombra-blue);
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(8, 51, 97, 0.22);
+}
+
+.btn-all-channels-pill:hover i {
+  color: #ffffff;
+}
+
+.all-channels-modal-card {
+  max-width: 860px;
+  width: 94%;
+}
+
+.all-channels-canvas-wrap {
+  position: relative;
+  width: 100%;
+  height: 480px;
+}
+
+@media (max-width: 640px) {
+  .all-channels-canvas-wrap {
+    height: 420px;
+  }
+}
+
 .analytics-kpi-row {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));

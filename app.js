@@ -605,8 +605,10 @@ const state = {
     monthlyTrend: null,
     topCities: null,
     channelShare: null,
-    channelByHotel: null
+    channelByHotel: null,
+    allChannelsDonut: null
   },
+  lastChannelStats: null,
   geoData: {
     world: null,
     italyRegions: null,
@@ -3624,6 +3626,9 @@ function renderCanaliPageView() {
   const kpiTopChG = document.getElementById('canaliPageTopChannelGuests');
   if (kpiTopChG) kpiTopChG.textContent = `${formatNumber(maxChGuests)} ospiti`;
 
+  // Compute sorted agencies once in function scope (used by both table and charts/modal)
+  const sortedAgencies = Object.entries(agencyGroup).sort((a, b) => b[1] - a[1]);
+
   // Render Table
   const tbody = document.getElementById('canaliPageTableBody');
   if (tbody) {
@@ -3662,7 +3667,6 @@ function renderCanaliPageView() {
       </tr>
     `;
 
-    const sortedAgencies = Object.entries(agencyGroup).sort((a, b) => b[1] - a[1]);
     sortedAgencies.forEach(([agencyName, guests]) => {
       rowsHtml += renderRow(getChannelIcon(agencyName), agencyName, guests, getChannelBadgeClass(agencyName));
     });
@@ -3685,39 +3689,116 @@ function renderCanaliPageView() {
   // Render Charts
   if (typeof Chart === 'undefined') return;
 
-  // 1. Channel Share Donut Chart
+  // Store latest stats for the "Tutti i Canali" modal doughnut chart
+  state.lastChannelStats = {
+    totalDirect,
+    sortedAgencies,
+    grandTotalGuests
+  };
+
+  // Helper to keep x-axis bar labels crisp and readable under each bar
+  const shortChannelLabel = name => {
+    const u = String(name || '').toUpperCase();
+    if (u === 'PRIVATI' || u.startsWith('PRIVATI')) return 'Privati';
+    if (u.includes('BOOKING')) return 'Booking';
+    if (u.includes('EXPEDIA')) return 'Expedia';
+    if (u.includes('ITAPARICA')) return 'Itaparica';
+    if (u.includes('TOURMED')) return 'Tourmed';
+    if (u.includes('HOME CLUB')) return 'Home Club';
+    if (u.includes('DECOLAR')) return 'Decolar';
+    if (u.includes('B.M TOUR') || u.includes('BM TOUR')) return 'B.M Tour';
+    if (u.includes('AZUL') || u.includes('ATS')) return 'Azul / ATS';
+    if (u.includes('CVC')) return 'CVC';
+    if (u.includes('AIRBNB')) return 'Airbnb';
+    const clean = String(name || '').trim();
+    if (clean.length <= 16) return clean;
+    return clean.slice(0, 15).trim() + '…';
+  };
+
+  // 1. Top Channels Bar Chart (Privati + top 5 agencies + Altre Agenzie)
   const ctxShare = document.getElementById('chartChannelShare');
   if (ctxShare) {
     if (state.charts.channelShare) state.charts.channelShare.destroy();
-    const shareLabels = ['Privati (Diretto)', ...Object.keys(agencyGroup)];
-    const shareData = [totalDirect, ...Object.values(agencyGroup)];
-    const colors = ['#10b981', '#2563eb', '#f59e0b', '#ec4899', '#8b5cf6', '#06b6d4', '#64748b'];
+
+    const barItems = [];
+    if (totalDirect > 0) {
+      barItems.push({ label: 'Privati', fullName: 'Privati (Diretto)', value: totalDirect, color: '#10b981' });
+    }
+    const TOP_AGENCIES_COUNT = 5;
+    const topAgencies = sortedAgencies.filter(([, g]) => g > 0).slice(0, TOP_AGENCIES_COUNT);
+    const otherAgencies = sortedAgencies.filter(([, g]) => g > 0).slice(TOP_AGENCIES_COUNT);
+    const agencyPalette = ['#2563eb', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4'];
+
+    topAgencies.forEach(([name, g], idx) => {
+      barItems.push({
+        label: shortChannelLabel(name),
+        fullName: name,
+        value: g,
+        color: agencyPalette[idx % agencyPalette.length]
+      });
+    });
+
+    const otherSum = otherAgencies.reduce((acc, [, g]) => acc + g, 0);
+    if (otherSum > 0) {
+      barItems.push({
+        label: 'Altre Agenzie',
+        fullName: `Altre Agenzie (${otherAgencies.length} canali)`,
+        value: otherSum,
+        color: '#94a3b8'
+      });
+    }
 
     state.charts.channelShare = new Chart(ctxShare, {
-      type: 'doughnut',
+      type: 'bar',
       data: {
-        labels: shareLabels,
+        labels: barItems.map(i => i.label),
         datasets: [{
-          data: shareData,
-          backgroundColor: colors.slice(0, shareLabels.length),
-          borderWidth: 2,
-          borderColor: '#ffffff'
+          label: 'Numero Ospiti',
+          data: barItems.map(i => i.value),
+          backgroundColor: barItems.map(i => i.color),
+          borderRadius: 6,
+          maxBarThickness: 56
         }]
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
         plugins: {
-          legend: { position: 'bottom', labels: { boxWidth: 12, font: { family: 'Outfit', size: 12 } } },
+          legend: { display: false },
           tooltip: {
             callbacks: {
-              label: ctx => ` ${ctx.label}: ${formatNumber(ctx.raw)} Ospiti (${grandTotalGuests > 0 ? ((ctx.raw / grandTotalGuests) * 100).toFixed(1) : 0}%)`
+              title: items => {
+                const idx = items[0] ? items[0].dataIndex : 0;
+                return barItems[idx] ? barItems[idx].fullName : '';
+              },
+              label: ctx => ` ${formatNumber(ctx.raw)} Ospiti (${grandTotalGuests > 0 ? ((ctx.raw / grandTotalGuests) * 100).toFixed(1) : '0.0'}%)`
             }
           }
         },
-        cutout: '65%'
+        scales: {
+          y: {
+            beginAtZero: true,
+            grid: { color: '#f1f5f9' },
+            ticks: { callback: v => formatNumber(v) }
+          },
+          x: {
+            grid: { display: false },
+            ticks: {
+              font: { family: 'Outfit', size: 11, weight: '600' },
+              color: '#334155',
+              maxRotation: 20,
+              minRotation: 0
+            }
+          }
+        }
       }
     });
+  }
+
+  // Refresh "Tutti i Canali" modal if currently open
+  const allChModal = document.getElementById('allChannelsChartModal');
+  if (allChModal && !allChModal.classList.contains('hidden')) {
+    renderAllChannelsDonutModal();
   }
 
   // 2. Channel by Hotel Stacked Bar Chart
@@ -3760,6 +3841,95 @@ function renderCanaliPageView() {
       }
     });
   }
+}
+
+// ========================================================
+// MODAL: TUTTI I CANALI DI PRENOTAZIONE (DOUGHNUT COMPLETO)
+// ========================================================
+function openAllChannelsModal() {
+  const modal = document.getElementById('allChannelsChartModal');
+  if (!modal) return;
+  modal.classList.remove('hidden');
+  renderAllChannelsDonutModal();
+}
+
+function closeAllChannelsModal() {
+  const modal = document.getElementById('allChannelsChartModal');
+  if (modal) modal.classList.add('hidden');
+}
+
+function renderAllChannelsDonutModal() {
+  const canvas = document.getElementById('chartAllChannelsDonut');
+  const subEl = document.getElementById('allChannelsModalSubtitle');
+  if (!canvas || typeof Chart === 'undefined') return;
+
+  if (!state.lastChannelStats) {
+    renderCanaliPageView();
+  }
+  const stats = state.lastChannelStats || { totalDirect: 0, sortedAgencies: [], grandTotalGuests: 0 };
+  const { totalDirect, sortedAgencies, grandTotalGuests } = stats;
+
+  const labels = [];
+  const data = [];
+  if (totalDirect > 0) {
+    labels.push('Privati (Diretto)');
+    data.push(totalDirect);
+  }
+  sortedAgencies.forEach(([name, g]) => {
+    if (g > 0) {
+      labels.push(name);
+      data.push(g);
+    }
+  });
+
+  if (subEl) {
+    const scope = state.hotelFilter || 'Gruppo Sombra (Tutte le 4 Strutture)';
+    const period = state.yearFilter ? `Anno ${state.yearFilter}` : 'Tutti gli Anni';
+    subEl.textContent = `${scope} · ${period} · ${labels.length} canali attivi`;
+  }
+
+  if (state.charts.allChannelsDonut) state.charts.allChannelsDonut.destroy();
+
+  const palette = [
+    '#10b981', '#2563eb', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4',
+    '#083361', '#14b8a6', '#f97316', '#6366f1', '#84cc16', '#ef4444',
+    '#0284c7', '#a855f7', '#eab308', '#64748b', '#0d9488', '#e11d48',
+    '#3b82f6', '#d946ef', '#22c55e', '#fb923c', '#475569', '#0ea5e9'
+  ];
+  const bgColors = labels.map((_, i) => palette[i % palette.length]);
+
+  state.charts.allChannelsDonut = new Chart(canvas, {
+    type: 'doughnut',
+    data: {
+      labels,
+      datasets: [{
+        data,
+        backgroundColor: bgColors,
+        borderWidth: 2,
+        borderColor: '#ffffff'
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          position: 'bottom',
+          labels: {
+            boxWidth: 11,
+            padding: 8,
+            font: { family: 'Outfit', size: 11 }
+          }
+        },
+        tooltip: {
+          callbacks: {
+            label: ctx => ` ${ctx.label}: ${formatNumber(ctx.raw)} Ospiti (${grandTotalGuests > 0 ? ((ctx.raw / grandTotalGuests) * 100).toFixed(1) : '0.0'}%)`
+          }
+        }
+      },
+      cutout: '58%'
+    }
+  });
 }
 
 // ========================================================
@@ -4156,6 +4326,23 @@ function setupEventListeners() {
   const btnExportChPagePdf = document.getElementById('btnExportChannelPagePdf');
   if (btnExportChPagePdf) btnExportChPagePdf.addEventListener('click', exportChannelTableToPdf);
 
+  // All Channels Doughnut Chart Modal Controls
+  const btnAllCh = document.getElementById('btnAllChannelsChart');
+  if (btnAllCh) btnAllCh.addEventListener('click', openAllChannelsModal);
+
+  const btnCloseAllCh = document.getElementById('btnCloseAllChannelsModal');
+  if (btnCloseAllCh) btnCloseAllCh.addEventListener('click', closeAllChannelsModal);
+
+  const btnCloseAllChBtn = document.getElementById('btnCloseAllChannelsModalBtn');
+  if (btnCloseAllChBtn) btnCloseAllChBtn.addEventListener('click', closeAllChannelsModal);
+
+  const allChModal = document.getElementById('allChannelsChartModal');
+  if (allChModal) {
+    allChModal.addEventListener('click', e => {
+      if (e.target === allChModal) closeAllChannelsModal();
+    });
+  }
+
   // Database Page Controls
   const btnExportDb = document.getElementById('btnExportDbExcel');
   if (btnExportDb) btnExportDb.addEventListener('click', exportDatabaseToExcel);
@@ -4173,6 +4360,7 @@ function setupEventListeners() {
   window.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
       closeChannelModal();
+      closeAllChannelsModal();
       const drawer = document.getElementById('dataDrawer');
       if (drawer && !drawer.classList.contains('closed')) {
         drawer.classList.add('closed');
