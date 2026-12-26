@@ -1638,6 +1638,136 @@ body {
   box-sizing: border-box;
 }
 
+.clienti-filter-bar {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  box-shadow: var(--shadow-sm);
+}
+
+.clienti-filter-left {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-width: 0;
+}
+
+.clienti-filter-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--sombra-blue);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.structure-pills-wrap {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.structure-pill {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: #f8fafc;
+  color: #334155;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--transition);
+  white-space: nowrap;
+}
+
+.structure-pill:hover {
+  border-color: var(--sombra-blue);
+  background: #eff6ff;
+  color: var(--sombra-blue);
+}
+
+.structure-pill.active {
+  background: var(--sombra-blue);
+  border-color: var(--sombra-blue);
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(8, 51, 97, 0.25);
+}
+
+.clienti-filter-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.clienti-period-select {
+  width: auto;
+  min-width: 132px;
+  padding: 6px 10px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #0f172a;
+  background-color: #f8fafc;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.clienti-geo-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.clienti-geo-clear-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: #1e40af;
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 800;
+  line-height: 1;
+  padding: 0 2px;
+}
+
+.clienti-geo-clear-btn:hover {
+  color: #dc2626;
+}
+
+@media (max-width: 768px) {
+  .clienti-filter-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .clienti-filter-right {
+    width: 100%;
+  }
+  .clienti-period-select {
+    flex: 1;
+    min-width: 120px;
+  }
+}
+
 .analytics-kpi-row {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));

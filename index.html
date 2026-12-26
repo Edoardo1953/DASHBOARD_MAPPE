@@ -20,7 +20,7 @@
   <link rel="stylesheet" href="lib/leaflet.css">
   
   <!-- Custom Style -->
-  <link rel="stylesheet" href="style.css?v=5.1">
+  <link rel="stylesheet" href="style.css?v=6.0">
 </head>
 <body>
   <!-- Login Overlay (Accesso Riservato Sombra Suite) -->
@@ -84,7 +84,7 @@
       </div>
       <a href="#" class="nav-item" data-view="view-clienti" id="nav-clienti">
         <i class="ph ph-users-three"></i>
-        <span>Analisi Clienti Hotel</span>
+        <span>Analisi Clienti Gruppo Sombra</span>
       </a>
       <a href="#" class="nav-item" data-view="view-canali" id="nav-canali">
         <i class="ph ph-tag"></i>
@@ -354,10 +354,35 @@
       </section>
 
       <!-- ======================================================== -->
-      <!-- VIEW 2: ANALISI CLIENTI HOTEL                           -->
+      <!-- VIEW 2: ANALISI CLIENTI GRUPPO SOMBRA                    -->
       <!-- ======================================================== -->
       <section class="view-section" id="view-clienti">
         <div class="analytics-view-container">
+          <!-- Structure & Period Filter Bar -->
+          <div class="card clienti-filter-bar">
+            <div class="clienti-filter-left">
+              <span class="clienti-filter-label">
+                <img src="Loghi/Sombra marca nova sfondo trasparente senza testo.png" class="control-icon-logo" alt="Sombra">
+                Struttura:
+              </span>
+              <div class="structure-pills-wrap" id="clientiStructurePills" role="group" aria-label="Filtro struttura Gruppo Sombra">
+                <!-- Dynamically filled with Gruppo Sombra (Tutte) + 4 structures -->
+              </div>
+            </div>
+            <div class="clienti-filter-right">
+              <div class="clienti-geo-chip" id="clientiGeoFilterChip" style="display: none;">
+                <span id="clientiGeoFilterText">🌐 Filtro mappa attivo</span>
+                <button type="button" id="btnClearClientiGeoFilter" class="clienti-geo-clear-btn" title="Rimuovi filtro territoriale">✕</button>
+              </div>
+              <select id="clientiYearFilter" class="form-control clienti-period-select" title="Filtra per anno">
+                <option value="">Tutti gli Anni</option>
+              </select>
+              <select id="clientiMonthFilter" class="form-control clienti-period-select" title="Filtra per mese">
+                <option value="">Tutti i Mesi</option>
+              </select>
+            </div>
+          </div>
+
           <!-- Top KPI Cards -->
           <div class="analytics-kpi-row">
             <div class="analytics-kpi-card">
@@ -365,14 +390,14 @@
               <div class="kpi-content">
                 <span class="kpi-label">Totale Ospiti Registrati</span>
                 <h3 class="kpi-num" id="clientiKpiTotalGuests">-</h3>
-                <span class="kpi-sub">Presenze complessive nel database</span>
+                <span class="kpi-sub" id="clientiKpiTotalGuestsSub">Presenze complessive nel database</span>
               </div>
             </div>
 
             <div class="analytics-kpi-card">
               <div class="kpi-icon-wrap bg-emerald"><img src="Loghi/Sombra marca nova sfondo trasparente senza testo.png" class="kpi-icon-img" alt="Sombra"></div>
               <div class="kpi-content">
-                <span class="kpi-label">Struttura Più Frequentata</span>
+                <span class="kpi-label" id="clientiKpiTopHotelLabel">Struttura Più Frequentata</span>
                 <h3 class="kpi-num" id="clientiKpiTopHotel">-</h3>
                 <span class="kpi-sub" id="clientiKpiTopHotelGuests">- ospiti</span>
               </div>
@@ -402,10 +427,10 @@
             <div class="chart-card">
               <div class="chart-header">
                 <div>
-                  <h3 class="chart-title">Distribuzione Ospiti per Struttura Hotel</h3>
-                  <p class="chart-subtitle">Quota di presenze nei 4 Hotel del Gruppo</p>
+                  <h3 class="chart-title" id="chartHotelDistTitle">Distribuzione Ospiti per Struttura</h3>
+                  <p class="chart-subtitle" id="chartHotelDistSubtitle">Quota di presenze nelle 4 Strutture del Gruppo Sombra</p>
                 </div>
-                <span class="badge-tag"><img src="Loghi/Sombra marca nova sfondo trasparente senza testo.png" class="badge-icon-logo" alt="Sombra"> Gruppo Sombra</span>
+                <span class="badge-tag" id="chartHotelDistBadge"><img src="Loghi/Sombra marca nova sfondo trasparente senza testo.png" class="badge-icon-logo" alt="Sombra"> Gruppo Sombra</span>
               </div>
               <div class="chart-canvas-container">
                 <canvas id="chartHotelDistribution"></canvas>
@@ -418,7 +443,7 @@
                   <h3 class="chart-title">Trend Temporale Mensile</h3>
                   <p class="chart-subtitle">Andamento delle presenze mese per mese</p>
                 </div>
-                <span class="badge-tag">Esercizio</span>
+                <span class="badge-tag" id="chartMonthlyTrendBadge">2025–2026</span>
               </div>
               <div class="chart-canvas-container">
                 <canvas id="chartMonthlyTrend"></canvas>
@@ -430,7 +455,7 @@
             <div class="chart-header">
               <div>
                 <h3 class="chart-title">Top 10 Città di Provenienza dei Clienti</h3>
-                <p class="chart-subtitle">Classifica delle principali città e bacini di provenienza</p>
+                <p class="chart-subtitle" id="chartTopCitiesSubtitle">Classifica delle principali città e bacini di provenienza</p>
               </div>
               <span class="badge-tag">Città &amp; Bacini</span>
             </div>
@@ -1106,6 +1131,6 @@
   <script src="lib/xlsx.full.min.js"></script>
   <script src="lib/html2canvas.min.js"></script>
   <script src="lib/jspdf.umd.min.js"></script>
-  <script src="app.js?v=6.0"></script>
+  <script src="app.js?v=6.1"></script>
 </body>
 </html>

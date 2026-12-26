@@ -1499,7 +1499,7 @@ function setupControls() {
   const sortedHotels = [...hotelList].sort();
 
   if (hotelSelect) {
-    hotelSelect.innerHTML = '<option value="">Gruppo Sombra (Tutti i 4 Hotel)</option>';
+    hotelSelect.innerHTML = '<option value="">Gruppo Sombra (Tutte le 4 Strutture)</option>';
     sortedHotels.forEach(h => {
       const opt = document.createElement('option');
       opt.value = h;
@@ -1515,13 +1515,13 @@ function setupControls() {
   if (hotelDropdownMenu && hotelDropdownSelected) {
     const logoImg = '<img src="Loghi/Sombra marca nova sfondo trasparente senza testo.png" class="hotel-opt-logo" alt="Sombra">';
     
-    const currentLabel = state.hotelFilter ? state.hotelFilter : 'Gruppo Sombra (Tutti i 4 Hotel)';
+    const currentLabel = state.hotelFilter ? state.hotelFilter : 'Gruppo Sombra (Tutte le 4 Strutture)';
     hotelDropdownSelected.innerHTML = `${logoImg} <span>${currentLabel}</span>`;
 
     let menuHtml = `
       <div class="hotel-dropdown-item ${!state.hotelFilter ? 'active' : ''}" data-value="">
         ${logoImg}
-        <span>Gruppo Sombra (Tutti i 4 Hotel)</span>
+        <span>Gruppo Sombra (Tutte le 4 Strutture)</span>
       </div>
     `;
 
@@ -1543,54 +1543,58 @@ function setupControls() {
         e.stopPropagation();
         const val = item.dataset.value;
         state.hotelFilter = val;
-        if (hotelSelect) hotelSelect.value = val;
-        
-        hotelDropdownMenu.querySelectorAll('.hotel-dropdown-item').forEach(i => i.classList.remove('active'));
-        item.classList.add('active');
-        
-        const label = val || 'Gruppo Sombra (Tutti i 4 Hotel)';
-        hotelDropdownSelected.innerHTML = `${logoImg} <span>${label}</span>`;
+        syncSharedFiltersUI();
         hotelDropdownMenu.classList.remove('open');
-        
         renderAll();
       });
     });
   }
 
-  // 2. Year Filter
-  const yearSelect = document.getElementById('yearFilter');
-  if (yearSelect) {
-    yearSelect.innerHTML = '<option value="">Tutti gli Anni</option>';
-    const yCol = state.columns.year;
-    if (yCol) {
-      const years = [...new Set(state.excelData.map(r => r[yCol]).filter(v => v !== null && v !== undefined))].sort();
-      years.forEach(y => {
-        const opt = document.createElement('option');
-        opt.value = y;
-        opt.textContent = `Anno ${y}`;
-        if (String(y) === String(state.yearFilter)) opt.selected = true;
-        yearSelect.appendChild(opt);
-      });
-    }
+  // Populate Clienti View Structure Pills & Period Filters
+  const pillsWrap = document.getElementById('clientiStructurePills');
+  if (pillsWrap) {
+    let pillsHtml = `<button type="button" class="structure-pill ${!state.hotelFilter ? 'active' : ''}" data-value="">Gruppo Sombra (Tutte)</button>`;
+    sortedHotels.forEach(h => {
+      const isActive = state.hotelFilter && h.toLowerCase() === state.hotelFilter.toLowerCase();
+      pillsHtml += `<button type="button" class="structure-pill ${isActive ? 'active' : ''}" data-value="${h}">${h}</button>`;
+    });
+    pillsWrap.innerHTML = pillsHtml;
   }
 
-  // 3. Month Filter
-  const monthSelect = document.getElementById('monthFilter');
-  if (monthSelect) {
-    monthSelect.innerHTML = '<option value="">Tutti i Mesi</option>';
-    const mCol = state.columns.month;
-    if (mCol) {
-      const months = [...new Set(state.excelData.map(r => r[mCol]).filter(v => v !== null && v !== undefined))].sort((a,b) => Number(a)-Number(b));
-      months.forEach(m => {
-        const opt = document.createElement('option');
-        opt.value = m;
-        const mName = MONTH_NAMES[parseInt(m)] || `Mese ${m}`;
-        opt.textContent = `${mName} (${String(m).padStart(2, '0')})`;
-        if (String(m) === String(state.monthFilter)) opt.selected = true;
-        monthSelect.appendChild(opt);
-      });
-    }
-  }
+  // 2. Year Filter (Map + Clienti)
+  const yCol = state.columns.year;
+  const years = yCol ? [...new Set(state.excelData.map(r => r[yCol]).filter(v => v !== null && v !== undefined))].sort() : [];
+  ['yearFilter', 'clientiYearFilter'].forEach(selId => {
+    const sel = document.getElementById(selId);
+    if (!sel) return;
+    sel.innerHTML = '<option value="">Tutti gli Anni</option>';
+    years.forEach(y => {
+      const opt = document.createElement('option');
+      opt.value = y;
+      opt.textContent = `Anno ${y}`;
+      if (String(y) === String(state.yearFilter)) opt.selected = true;
+      sel.appendChild(opt);
+    });
+  });
+
+  // 3. Month Filter (Map + Clienti)
+  const mCol = state.columns.month;
+  const months = mCol ? [...new Set(state.excelData.map(r => r[mCol]).filter(v => v !== null && v !== undefined))].sort((a,b) => Number(a)-Number(b)) : [];
+  ['monthFilter', 'clientiMonthFilter'].forEach(selId => {
+    const sel = document.getElementById(selId);
+    if (!sel) return;
+    sel.innerHTML = '<option value="">Tutti i Mesi</option>';
+    months.forEach(m => {
+      const opt = document.createElement('option');
+      opt.value = m;
+      const mName = MONTH_NAMES[parseInt(m)] || `Mese ${m}`;
+      opt.textContent = `${mName} (${String(m).padStart(2, '0')})`;
+      if (String(m) === String(state.monthFilter)) opt.selected = true;
+      sel.appendChild(opt);
+    });
+  });
+
+  syncSharedFiltersUI();
 
   // 4. Metric Select
   const metricSelect = document.getElementById('metricSelect');
@@ -2573,8 +2577,68 @@ function showToast(msg) {
   }, 4500);
 }
 
+// Synchronize Hotel, Year, Month & Geo Chip UI across Map and Clienti views
+function syncSharedFiltersUI() {
+  const activeHotel = state.hotelFilter || '';
+  const activeHotelLower = activeHotel.trim().toLowerCase();
+
+  // Map hidden select
+  const hotelSelect = document.getElementById('hotelFilter');
+  if (hotelSelect) hotelSelect.value = activeHotel;
+
+  // Map custom dropdown
+  const hotelDropdownSelected = document.getElementById('hotelDropdownSelected');
+  if (hotelDropdownSelected) {
+    const logoImg = '<img src="Loghi/Sombra marca nova sfondo trasparente senza testo.png" class="hotel-opt-logo" alt="Sombra">';
+    const label = activeHotel || 'Gruppo Sombra (Tutte le 4 Strutture)';
+    hotelDropdownSelected.innerHTML = `${logoImg} <span>${label}</span>`;
+  }
+  const hotelDropdownMenu = document.getElementById('hotelDropdownMenu');
+  if (hotelDropdownMenu) {
+    hotelDropdownMenu.querySelectorAll('.hotel-dropdown-item').forEach(item => {
+      const val = (item.dataset.value || '').trim().toLowerCase();
+      item.classList.toggle('active', val === activeHotelLower);
+    });
+  }
+
+  // Clienti view structure pills
+  const pillsWrap = document.getElementById('clientiStructurePills');
+  if (pillsWrap) {
+    pillsWrap.querySelectorAll('.structure-pill').forEach(pill => {
+      const val = (pill.dataset.value || '').trim().toLowerCase();
+      pill.classList.toggle('active', val === activeHotelLower);
+    });
+  }
+
+  // Period selects
+  ['yearFilter', 'clientiYearFilter'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = state.yearFilter || '';
+  });
+  ['monthFilter', 'clientiMonthFilter'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = state.monthFilter || '';
+  });
+
+  // Geo filter chip in Clienti view
+  const geoChip = document.getElementById('clientiGeoFilterChip');
+  const geoText = document.getElementById('clientiGeoFilterText');
+  if (geoChip && geoText) {
+    if (state.countryFilter || state.regionFilter) {
+      const parts = [];
+      if (state.countryFilter) parts.push(state.countryFilter);
+      if (state.regionFilter) parts.push(state.regionFilter);
+      geoText.textContent = `🌐 Filtro mappa: ${parts.join(' · ')}`;
+      geoChip.style.display = 'inline-flex';
+    } else {
+      geoChip.style.display = 'none';
+    }
+  }
+}
+
 // Main Render Function
 function renderAll() {
+  syncSharedFiltersUI();
   const aggregated = getAggregatedData();
   renderMap(aggregated);
   updateSummaryPanel(aggregated);
@@ -3040,9 +3104,10 @@ function switchView(viewId) {
       }, 150);
     }
   } else if (viewId === 'view-clienti') {
-    if (titleEl) titleEl.textContent = 'Analisi Clienti Hotel · Presenze e Trend';
-    if (subEl) subEl.textContent = 'Statistiche complessive presenze, ripartizione per struttura e andamento temporale';
+    if (titleEl) titleEl.textContent = state.hotelFilter ? `Analisi Clienti Gruppo Sombra · ${state.hotelFilter}` : 'Analisi Clienti Gruppo Sombra · Presenze e Trend';
+    if (subEl) subEl.textContent = state.hotelFilter ? `Analisi dettagliata presenze, provenienza regionale e trend per ${state.hotelFilter}` : 'Statistiche complessive Gruppo Sombra, ripartizione per struttura e andamento temporale';
     if (btnExportPng) btnExportPng.style.display = 'none';
+    syncSharedFiltersUI();
     renderClientiView();
   } else if (viewId === 'view-canali') {
     if (titleEl) titleEl.textContent = 'Canali di Prenotazione & Agenzie';
@@ -3117,39 +3182,67 @@ function canonicalizeChannelName(rawCh) {
 }
 
 // ========================================================
-// RENDER VIEW: ANALISI CLIENTI HOTEL
+// RENDER VIEW: ANALISI CLIENTI GRUPPO SOMBRA
 // ========================================================
 function renderClientiView() {
+  const isSingleHotel = Boolean(state.hotelFilter && String(state.hotelFilter).trim() !== '');
+  const titleEl = document.getElementById('pageMainTitle');
+  const subEl = document.getElementById('pageSubTitle');
+  if (state.activeView === 'view-clienti') {
+    if (titleEl) titleEl.textContent = isSingleHotel ? `Analisi Clienti Gruppo Sombra · ${state.hotelFilter}` : 'Analisi Clienti Gruppo Sombra · Presenze e Trend';
+    if (subEl) subEl.textContent = isSingleHotel ? `Analisi dettagliata presenze, provenienza regionale e trend per ${state.hotelFilter}` : 'Statistiche complessive Gruppo Sombra, ripartizione per struttura e andamento temporale';
+  }
+
   const filteredRows = getFilteredRows();
   const clientCol = state.columns.all.find(c => /clienti|ospiti|presenze|pernottamenti|vendite/i.test(c)) || state.activeMetric;
   const hCol = state.columns.hotel;
   const yCol = state.columns.year;
   const moCol = state.columns.month;
   const cCol = state.columns.country;
+  const rCol = state.columns.region;
   const cityCol = state.columns.city;
 
-  const distinctYears = yCol ? [...new Set(filteredRows.map(r => r[yCol]).filter(v => v !== null && v !== undefined && v !== ''))] : [];
+  const parseGuest = rawVal => {
+    if (typeof rawVal === 'number') return rawVal;
+    if (rawVal) {
+      const p = parseFloat(String(rawVal).replace(',', '.'));
+      if (!isNaN(p)) return p;
+    }
+    return 0;
+  };
+
+  // Compute Group total over same period/geo scope (without hotelFilter) for share %
+  let groupTotalGuests = 0;
+  if (isSingleHotel) {
+    const prevHotel = state.hotelFilter;
+    state.hotelFilter = '';
+    const groupRows = getFilteredRows();
+    state.hotelFilter = prevHotel;
+    groupRows.forEach(r => { groupTotalGuests += parseGuest(r[clientCol]); });
+  }
+
+  const distinctYears = yCol ? [...new Set(filteredRows.map(r => r[yCol]).filter(v => v !== null && v !== undefined && v !== ''))].sort() : [];
   const multiYearMode = !state.yearFilter && distinctYears.length > 1;
 
   let totalGuests = 0;
   const hotelGuests = {};
+  const regionGuests = {};
   const monthGuests = {};
   const countryGuests = {};
   const cityGuests = {};
 
   filteredRows.forEach(r => {
-    const rawVal = r[clientCol];
-    let gVal = 0;
-    if (typeof rawVal === 'number') gVal = rawVal;
-    else if (rawVal) {
-      const p = parseFloat(String(rawVal).replace(',', '.'));
-      if (!isNaN(p)) gVal = p;
-    }
+    const gVal = parseGuest(r[clientCol]);
     totalGuests += gVal;
 
     // By Hotel
     const h = (hCol && r[hCol]) ? String(r[hCol]).trim() : 'Altro';
     hotelGuests[h] = (hotelGuests[h] || 0) + gVal;
+
+    // By Region / State
+    const regRaw = (rCol && r[rCol]) ? String(r[rCol]).trim() : '';
+    const regKey = regRaw || 'Non indicato';
+    regionGuests[regKey] = (regionGuests[regKey] || 0) + gVal;
 
     // By Month (YYYY-MM when multiple years active)
     const rawM = (moCol && r[moCol] !== null && r[moCol] !== undefined && r[moCol] !== '') ? parseInt(r[moCol], 10) : NaN;
@@ -3173,17 +3266,23 @@ function renderClientiView() {
     cityGuests[city] = (cityGuests[city] || 0) + gVal;
   });
 
-  // Top hotel
+  if (!isSingleHotel) groupTotalGuests = totalGuests;
+
+  // Top hotel (for group view)
   let topHotel = '-', maxHGuests = 0;
   Object.entries(hotelGuests).forEach(([h, g]) => {
     if (g > maxHGuests) { maxHGuests = g; topHotel = h; }
   });
 
+  // Top region/state (for single structure view, excluding 'Non indicato' when possible)
+  const regionEntriesValid = Object.entries(regionGuests).filter(([reg]) => reg && reg !== 'Non indicato').sort((a, b) => b[1] - a[1]);
+  const topRegionEntry = regionEntriesValid[0] || Object.entries(regionGuests).sort((a, b) => b[1] - a[1])[0] || ['-', 0];
+
   // Top country
-  let topCountry = '-', maxCGuests = 0;
-  Object.entries(countryGuests).forEach(([c, g]) => {
-    if (g > maxCGuests) { maxCGuests = g; topCountry = c; }
-  });
+  const countryEntriesValid = Object.entries(countryGuests).filter(([c]) => c && c !== 'Non indicato').sort((a, b) => b[1] - a[1]);
+  const topCountryEntry = countryEntriesValid[0] || Object.entries(countryGuests).sort((a, b) => b[1] - a[1])[0] || ['-', 0];
+  const topCountry = topCountryEntry[0];
+  const maxCGuests = topCountryEntry[1];
   const topCountryPct = totalGuests > 0 ? ((maxCGuests / totalGuests) * 100).toFixed(1) : '0.0';
 
   // Monthly avg (across active year-months, excluding N/D)
@@ -3193,65 +3292,154 @@ function renderClientiView() {
   // Update KPI Cards
   const kpiTot = document.getElementById('clientiKpiTotalGuests');
   if (kpiTot) kpiTot.textContent = formatNumber(totalGuests);
-  
+
+  const kpiTotSub = document.getElementById('clientiKpiTotalGuestsSub');
+  if (kpiTotSub) {
+    if (isSingleHotel) {
+      const sharePct = groupTotalGuests > 0 ? ((totalGuests / groupTotalGuests) * 100).toFixed(1) : '0.0';
+      kpiTotSub.textContent = `${sharePct}% del totale Gruppo Sombra`;
+    } else {
+      kpiTotSub.textContent = 'Presenze complessive Gruppo Sombra';
+    }
+  }
+
+  const kpiTopHLabel = document.getElementById('clientiKpiTopHotelLabel');
   const kpiTopH = document.getElementById('clientiKpiTopHotel');
-  if (kpiTopH) kpiTopH.textContent = topHotel;
-  
   const kpiTopHG = document.getElementById('clientiKpiTopHotelGuests');
-  if (kpiTopHG) kpiTopHG.textContent = `${formatNumber(maxHGuests)} ospiti (${totalGuests > 0 ? ((maxHGuests / totalGuests) * 100).toFixed(1) : 0}%)`;
-  
+  if (isSingleHotel) {
+    if (kpiTopHLabel) kpiTopHLabel.textContent = 'Prima Regione / Stato';
+    if (kpiTopH) kpiTopH.textContent = topRegionEntry[0];
+    if (kpiTopHG) kpiTopHG.textContent = `${formatNumber(topRegionEntry[1])} ospiti (${totalGuests > 0 ? ((topRegionEntry[1] / totalGuests) * 100).toFixed(1) : '0.0'}%)`;
+  } else {
+    if (kpiTopHLabel) kpiTopHLabel.textContent = 'Struttura Più Frequentata';
+    if (kpiTopH) kpiTopH.textContent = topHotel;
+    if (kpiTopHG) kpiTopHG.textContent = `${formatNumber(maxHGuests)} ospiti (${totalGuests > 0 ? ((maxHGuests / totalGuests) * 100).toFixed(1) : '0.0'}%)`;
+  }
+
   const kpiTopC = document.getElementById('clientiKpiTopCountry');
   if (kpiTopC) kpiTopC.textContent = topCountry;
-  
+
   const kpiTopCP = document.getElementById('clientiKpiTopCountryPct');
   if (kpiTopCP) kpiTopCP.textContent = `${topCountryPct}% del totale presenze`;
-  
+
   const kpiAvgM = document.getElementById('clientiKpiMonthlyAvg');
   if (kpiAvgM) kpiAvgM.textContent = `${formatNumber(monthlyAvg)} / mese`;
+
+  // Update dynamic chart headers & badges
+  const c1Title = document.getElementById('chartHotelDistTitle');
+  const c1Sub = document.getElementById('chartHotelDistSubtitle');
+  const c1Badge = document.getElementById('chartHotelDistBadge');
+  const logoBadgeHtml = '<img src="Loghi/Sombra marca nova sfondo trasparente senza testo.png" class="badge-icon-logo" alt="Sombra">';
+  if (isSingleHotel) {
+    if (c1Title) c1Title.textContent = 'Top 10 Regioni / Stati di Provenienza';
+    if (c1Sub) c1Sub.textContent = `Principali bacini regionali per ${state.hotelFilter}`;
+    if (c1Badge) c1Badge.innerHTML = `${logoBadgeHtml} ${state.hotelFilter}`;
+  } else {
+    if (c1Title) c1Title.textContent = 'Distribuzione Ospiti per Struttura';
+    if (c1Sub) c1Sub.textContent = 'Quota di presenze nelle 4 Strutture del Gruppo Sombra';
+    if (c1Badge) c1Badge.innerHTML = `${logoBadgeHtml} Gruppo Sombra`;
+  }
+
+  const c2Badge = document.getElementById('chartMonthlyTrendBadge');
+  if (c2Badge) {
+    if (state.yearFilter) c2Badge.textContent = `Anno ${state.yearFilter}`;
+    else if (distinctYears.length > 1) c2Badge.textContent = `${distinctYears[0]}–${distinctYears[distinctYears.length - 1]}`;
+    else if (distinctYears.length === 1) c2Badge.textContent = `Anno ${distinctYears[0]}`;
+    else c2Badge.textContent = 'Esercizio';
+  }
+
+  const c3Sub = document.getElementById('chartTopCitiesSubtitle');
+  if (c3Sub) {
+    c3Sub.textContent = isSingleHotel
+      ? `Principali città e bacini di provenienza per ${state.hotelFilter}`
+      : 'Classifica delle principali città e bacini di provenienza · Gruppo Sombra';
+  }
 
   // Render Charts using Chart.js
   if (typeof Chart === 'undefined') return;
 
-  // 1. Hotel Distribution Chart
+  // 1. Hotel Distribution Chart (Group mode) OR Top 10 Regions/States (Single structure mode)
   const ctxHotel = document.getElementById('chartHotelDistribution');
   if (ctxHotel) {
     if (state.charts.hotelDist) state.charts.hotelDist.destroy();
-    const hLabels = Object.keys(hotelGuests);
-    const hData = Object.values(hotelGuests);
-    const colors = ['#2563eb', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4'];
+    const colors = ['#2563eb', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4', '#083361', '#14b8a6', '#f97316', '#6366f1'];
 
-    state.charts.hotelDist = new Chart(ctxHotel, {
-      type: 'bar',
-      data: {
-        labels: hLabels,
-        datasets: [{
-          label: 'Numero Ospiti',
-          data: hData,
-          backgroundColor: colors.slice(0, hLabels.length),
-          borderRadius: 8
-        }]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: {
-          legend: { display: false },
-          tooltip: {
-            callbacks: {
-              label: ctx => ` ${formatNumber(ctx.raw)} Ospiti (${totalGuests > 0 ? ((ctx.raw / totalGuests) * 100).toFixed(1) : 0}%)`
-            }
-          }
+    if (isSingleHotel) {
+      const sortedRegions = regionEntriesValid.slice(0, 10);
+      const rLabels = sortedRegions.map(([reg]) => reg);
+      const rData = sortedRegions.map(([, val]) => val);
+
+      state.charts.hotelDist = new Chart(ctxHotel, {
+        type: 'bar',
+        data: {
+          labels: rLabels,
+          datasets: [{
+            label: 'Ospiti',
+            data: rData,
+            backgroundColor: colors.slice(0, rLabels.length),
+            borderRadius: 6
+          }]
         },
-        scales: {
-          y: {
-            beginAtZero: true,
-            grid: { color: '#f1f5f9' },
-            ticks: { callback: v => formatNumber(v) }
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: ctx => ` ${formatNumber(ctx.raw)} Ospiti (${totalGuests > 0 ? ((ctx.raw / totalGuests) * 100).toFixed(1) : '0.0'}%)`
+              }
+            }
           },
-          x: { grid: { display: false } }
+          scales: {
+            x: {
+              beginAtZero: true,
+              grid: { color: '#f1f5f9' },
+              ticks: { callback: v => formatNumber(v) }
+            },
+            y: { grid: { display: false } }
+          }
         }
-      }
-    });
+      });
+    } else {
+      const sortedHotels = Object.entries(hotelGuests).sort((a, b) => b[1] - a[1]);
+      const hLabels = sortedHotels.map(([h]) => h);
+      const hData = sortedHotels.map(([, val]) => val);
+
+      state.charts.hotelDist = new Chart(ctxHotel, {
+        type: 'bar',
+        data: {
+          labels: hLabels,
+          datasets: [{
+            label: 'Numero Ospiti',
+            data: hData,
+            backgroundColor: colors.slice(0, hLabels.length),
+            borderRadius: 8
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: ctx => ` ${formatNumber(ctx.raw)} Ospiti (${totalGuests > 0 ? ((ctx.raw / totalGuests) * 100).toFixed(1) : '0.0'}%)`
+              }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              grid: { color: '#f1f5f9' },
+              ticks: { callback: v => formatNumber(v) }
+            },
+            x: { grid: { display: false } }
+          }
+        }
+      });
+    }
   }
 
   // 2. Monthly Trend Chart
@@ -3715,6 +3903,53 @@ function setupEventListeners() {
   if (hotelEl) {
     hotelEl.addEventListener('change', e => {
       state.hotelFilter = e.target.value;
+      syncSharedFiltersUI();
+      renderAll();
+    });
+  }
+
+  // Clienti view structure pills (delegated click handler)
+  const clientiPills = document.getElementById('clientiStructurePills');
+  if (clientiPills) {
+    clientiPills.addEventListener('click', e => {
+      const btn = e.target.closest('.structure-pill');
+      if (!btn) return;
+      state.hotelFilter = btn.dataset.value || '';
+      syncSharedFiltersUI();
+      renderAll();
+    });
+  }
+
+  // Clienti view year/month filters & geo filter clear
+  const clientiYearEl = document.getElementById('clientiYearFilter');
+  if (clientiYearEl) {
+    clientiYearEl.addEventListener('change', e => {
+      state.yearFilter = e.target.value;
+      syncSharedFiltersUI();
+      renderAll();
+    });
+  }
+  const clientiMonthEl = document.getElementById('clientiMonthFilter');
+  if (clientiMonthEl) {
+    clientiMonthEl.addEventListener('change', e => {
+      state.monthFilter = e.target.value;
+      syncSharedFiltersUI();
+      renderAll();
+    });
+  }
+  const btnClearGeo = document.getElementById('btnClearClientiGeoFilter');
+  if (btnClearGeo) {
+    btnClearGeo.addEventListener('click', () => {
+      state.countryFilter = '';
+      state.regionFilter = '';
+      state.activeLevel = 'country';
+      const cSelect = document.getElementById('countryFilter');
+      if (cSelect) cSelect.value = '';
+      document.querySelectorAll('.level-tab').forEach(t => {
+        t.classList.toggle('active', t.dataset.level === 'country');
+      });
+      updateRegionFilter();
+      syncSharedFiltersUI();
       renderAll();
     });
   }
