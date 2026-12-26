@@ -23,8 +23,41 @@ UPLOADS_DIR = os.path.join(BASE_DIR, "Uploads")
 DATA_DIR = os.path.join(BASE_DIR, "data")
 OUTPUT_XLSX = os.path.join(BASE_DIR, "Mappe.xlsx")
 OUTPUT_JSON = os.path.join(DATA_DIR, "provenienza_clienti.json")
+OUTPUT_FIN_JSON = os.path.join(DATA_DIR, "analisi_finanziaria.json")
 SHEET_MAIN = "Provenienza Clienti"
 SHEET_SUMMARY = "Riepilogo Strutture"
+SHEET_FIN_SUMMARY = "Riepilogo Finanziario"
+
+# Official Brazilian UF code + Macro-Region for all 27 canonical state names
+BRAZIL_UF_META = {
+    "Acre": ("AC", "Norte"),
+    "Alagoas": ("AL", "Nordeste"),
+    "Amapá": ("AP", "Norte"),
+    "Amazonas": ("AM", "Norte"),
+    "Bahia": ("BA", "Nordeste"),
+    "Ceará": ("CE", "Nordeste"),
+    "Distrito Federal": ("DF", "Centro-Oeste"),
+    "Espírito Santo": ("ES", "Sudeste"),
+    "Goiás": ("GO", "Centro-Oeste"),
+    "Maranhão": ("MA", "Nordeste"),
+    "Mato Grosso": ("MT", "Centro-Oeste"),
+    "Mato Grosso do Sul": ("MS", "Centro-Oeste"),
+    "Minas Gerais": ("MG", "Sudeste"),
+    "Pará": ("PA", "Norte"),
+    "Paraíba": ("PB", "Nordeste"),
+    "Paraná": ("PR", "Sul"),
+    "Pernambuco": ("PE", "Nordeste"),
+    "Piauí": ("PI", "Nordeste"),
+    "Rio de Janeiro": ("RJ", "Sudeste"),
+    "Rio Grande do Norte": ("RN", "Nordeste"),
+    "Rio Grande do Sul": ("RS", "Sul"),
+    "Rondônia": ("RO", "Norte"),
+    "Roraima": ("RR", "Norte"),
+    "Santa Catarina": ("SC", "Sul"),
+    "Sergipe": ("SE", "Nordeste"),
+    "São Paulo": ("SP", "Sudeste"),
+    "Tocantins": ("TO", "Norte"),
+}
 
 
 def normalize_key(s):
@@ -683,6 +716,113 @@ def safe_int(val, default=0):
         return default
 
 
+def safe_float(val, default=0.0):
+    if val is None or val == "":
+        return default
+    if isinstance(val, (int, float)):
+        return float(val)
+    try:
+        s = str(val).replace("R$", "").strip()
+        if "," in s and "." in s:
+            s = s.replace(".", "").replace(",", ".")
+        elif "," in s:
+            s = s.replace(",", ".")
+        return float(s)
+    except ValueError:
+        return default
+
+
+def classify_macro_channel(raw_ch):
+    if not raw_ch:
+        return "DIRECT"
+    ch = normalize_space(raw_ch).upper()
+    if not ch or ch in ("-", "NONE", "NULL", "N/D"):
+        return "DIRECT"
+    if any(k in ch for k in ("BOOKING", "EXPEDIA", "DECOLAR", "AIRBNB", "HOTEIS.COM", "AGODA")):
+        return "OTA"
+    if any(k in ch for k in ("PARTICULAR", "MOTOR DE RESERVAS", "BALCÃO", "BALCAO", "PRIVAT", "DIRET", "DIRECT", "WALK")):
+        return "DIRECT"
+    return "AGENZIE"
+
+
+def canonicalize_fin_operator(raw_ch):
+    if not raw_ch:
+        return "Non specificato"
+    ch = normalize_space(raw_ch).upper()
+    if not ch or ch in ("-", "NONE", "NULL", "N/D"):
+        return "Non specificato"
+    if "BOOKING" in ch:
+        return "Booking.com"
+    if "EXPEDIA" in ch:
+        return "Expedia"
+    if ch.startswith("DECOLAR"):
+        return "Decolar"
+    if "AIRBNB" in ch:
+        return "Airbnb"
+    if "MOTOR DE RESERVAS" in ch or "PARTICULAR SITE" in ch:
+        return "Motor de Reservas (Sito Web)"
+    if "BALCÃO" in ch or "BALCAO" in ch or "WALK" in ch:
+        return "Balcão (Walk-in)"
+    if "PARTICULAR" in ch or "PRIVAT" in ch or "DIRET" in ch or "DIRECT" in ch:
+        return "Particular (Diretto)"
+    if ch.startswith("ITAPARICA"):
+        return "Itaparica Tour Operator"
+    if ch.startswith("TOURMED"):
+        return "Tourmed Viagens"
+    if ch.startswith("CVC"):
+        return "CVC"
+    if ch.startswith("ORINTER"):
+        return "Orinter"
+    if ch.startswith("VIA CAPI"):
+        return "Via Capi"
+    if ch.startswith("TBO HOLIDAYS"):
+        return "TBO Holidays (B2B)"
+    if ch.startswith("LDS OPERADORA"):
+        return "LDS Operadora"
+    if ch.startswith("ATS VIAGENS") or ch == "AZUL VIAGENS":
+        return "Azul Viagens / ATS"
+    if ch in ("B.M TOUR", "B.M_TOUR"):
+        return "B.M Tour"
+    if ch.startswith("TRAVELTINO"):
+        return "Traveltino (B2B)"
+    if "SOLFERIAS" in ch:
+        return "Solferias"
+    if ch.startswith("E-HTL"):
+        return "E-HTL (B2B)"
+    if ch.startswith("W2M"):
+        return "W2M Dynamic (B2B)"
+    return normalize_space(raw_ch)
+
+
+def classify_cortesia(guest_name_internal, raw_ch, tarifa=""):
+    """
+    Uses guest_name strictly in memory to categorize R$ 0,00 stays into the 3 classes
+    used in the PDF report. Never writes guest_name to output files.
+    """
+    g = normalize_space(guest_name_internal).upper()
+    if any(k in g for k in ("TROCA", "COSTURA", "MANUT", "STAFF", "TESTE")):
+        return "Staff / Manutenzione"
+    mc = classify_macro_channel(raw_ch)
+    if mc != "DIRECT":
+        return "Fam Trip / T.O."
+    return "Cortesia / Proprietà / Uso Interno"
+
+
+def expand_category_label(hotel, raw_cat):
+    c = normalize_space(raw_cat)
+    if not c:
+        return "N/D"
+    cu = c.upper()
+    if hotel == "SOMBRA FLORESTA":
+        mapping = {
+            "EX": "Executive (EX)",
+            "PR": "Premium (PR)",
+            "EP": "Executive PLUS (EP)",
+        }
+        return mapping.get(cu, c)
+    return smart_title_city(c)
+
+
 def read_sheet_dicts(filepath):
     wb = openpyxl.load_workbook(filepath, data_only=True, read_only=True)
     ws = wb.active
@@ -777,11 +917,22 @@ def build_all(write_files=True):
             return city_display_map[ck]
         return smart_title_city(c)
 
+    # Dynamically detect if Dados Hotel.xlsx contains any monetary revenue column
+    hotel_rev_candidates = ("Total de Diárias", "Diária Realizada", "Diária Prevista", "Diária")
+    hotel_has_fin = any(
+        any(r.get(col) is not None and str(r.get(col)).strip() != "" for r in hotel_raw)
+        for col in hotel_rev_candidates
+    )
+    resort_has_fin = any(
+        any(r.get(col) is not None and str(r.get(col)).strip() != "" for r in resort_raw)
+        for col in ("Diária Realizada", "Diária Prevista", "Diária")
+    )
+
     def normalize_hotel_resort_row(row, default_hotel, is_resort=False):
         dt_in = parse_date(row.get("Data Chegada Prevista"))
         dt_out = parse_date(row.get("Data Partida Prevista"))
         if not dt_in:
-            return None
+            return None, None
         anno = dt_in.year
         mese = dt_in.month
 
@@ -826,7 +977,8 @@ def build_all(write_files=True):
             regione = ""
 
         citta = format_city(raw_city)
-        canale = canonicalize_channel(row.get("Cliente"))
+        raw_ch = row.get("Cliente")
+        canale = canonicalize_channel(raw_ch)
 
         adt = safe_int(row.get("Qtd Adt"), 0)
         cri = safe_int(row.get("Qtd Cri"), 0)
@@ -838,7 +990,38 @@ def build_all(write_files=True):
         else:
             notti = max(1, (dt_out - dt_in).days) if dt_out else 1
 
-        return {
+        # Financial values
+        has_fin = resort_has_fin if is_resort else hotel_has_fin
+        rv = None
+        cs = 0.0
+        if has_fin:
+            if is_resort:
+                rev_real = row.get("Diária Realizada")
+                rev_prev = row.get("Diária Prevista")
+                r_real_val = safe_float(rev_real, -1.0) if rev_real is not None and str(rev_real).strip() != "" else -1.0
+                r_prev_val = safe_float(rev_prev, 0.0)
+                rv = round(r_real_val if r_real_val > 0 else r_prev_val, 2)
+                cs = round(safe_float(row.get("Consumo"), 0.0), 2)
+            else:
+                rev_real = row.get("Diária Realizada")
+                rev_prev = row.get("Diária Prevista")
+                rev_tot = row.get("Total de Diárias")
+                if rev_tot is not None and str(rev_tot).strip() != "":
+                    rv = round(safe_float(rev_tot, 0.0), 2)
+                elif rev_real is not None and str(rev_real).strip() != "" and safe_float(rev_real, 0.0) > 0:
+                    rv = round(safe_float(rev_real, 0.0), 2)
+                else:
+                    rv = round(safe_float(rev_prev, 0.0), 2)
+                cs = round(safe_float(row.get("Consumo"), 0.0), 2)
+
+        is_cortesia = 1 if (has_fin and rv is not None and rv <= 0.0) else 0
+        cat_label = expand_category_label(hotel, row.get("Tipo de UH"))
+        uh_label = normalize_space(row.get("UH")) or "N/D"
+        mc = classify_macro_channel(raw_ch)
+        op = canonicalize_fin_operator(raw_ch)
+        tarifa = normalize_space(row.get("Tarifa"))
+
+        origin_rec = {
             "ANNO": anno,
             "MESE": mese,
             "HOTEL": hotel,
@@ -850,21 +1033,47 @@ def build_all(write_files=True):
             "PRENOTAZIONI": 1,
             "NOTTI": notti,
         }
+        fin_rec = {
+            "h": hotel,
+            "y": anno,
+            "m": mese,
+            "cat": cat_label,
+            "uh": uh_label,
+            "pa": paese or "Non indicato",
+            "reg": regione or "Non indicato",
+            "cit": citta or "Non indicata",
+            "mc": mc,
+            "ch": op,
+            "px": clienti,
+            "nt": notti,
+            "pr": 1,
+            "rv": rv,
+            "cs": cs,
+            "ct": is_cortesia,
+            "_ci": dt_in.isoformat(),
+            "_co": dt_out.isoformat() if dt_out else "",
+            "_cls": classify_cortesia(row.get("Hóspede"), raw_ch, tarifa) if is_cortesia else "",
+            "_tar": tarifa,
+        }
+        return origin_rec, fin_rec
 
     normalized = []
+    fin_normalized = []
     unmapped_floresta_cities = Counter()
 
     # 1. Process Hotel + Villas
     for row in hotel_raw:
-        rec = normalize_hotel_resort_row(row, "SOMBRA HOTEL", is_resort=False)
+        rec, frec = normalize_hotel_resort_row(row, "SOMBRA HOTEL", is_resort=False)
         if rec:
             normalized.append(rec)
+            fin_normalized.append(frec)
 
     # 2. Process Resort
     for row in resort_raw:
-        rec = normalize_hotel_resort_row(row, "SOMBRA RESORT", is_resort=True)
+        rec, frec = normalize_hotel_resort_row(row, "SOMBRA RESORT", is_resort=True)
         if rec:
             normalized.append(rec)
+            fin_normalized.append(frec)
 
     # 3. Process Floresta I + II with deduplication
     seen_floresta = set()
@@ -873,6 +1082,7 @@ def build_all(write_files=True):
         dt_in = parse_date(row.get("Check-in"))
         if not dt_in:
             continue
+        dt_out = parse_date(row.get("Check-out"))
         apt = normalize_space(row.get("Apartamento"))
         ospiti = normalize_space(row.get("Hóspedes do apartamento")).upper()
         dedup_key = (dt_in.isoformat(), apt, ospiti)
@@ -910,8 +1120,13 @@ def build_all(write_files=True):
         clienti = adt + cri
         notti = safe_int(row.get("Qtd. Diárias"), 0)
         if notti <= 0:
-            dt_out = parse_date(row.get("Check-out"))
             notti = max(1, (dt_out - dt_in).days) if dt_out else 1
+
+        rv = round(safe_float(row.get("Total de Diárias"), 0.0), 2)
+        is_cortesia = 1 if rv <= 0.0 else 0
+        cat_label = expand_category_label("SOMBRA FLORESTA", row.get("Categoria de apartamento"))
+        uh_label = apt or "N/D"
+        tarifa = normalize_space(row.get("Tarifário"))
 
         normalized.append({
             "ANNO": dt_in.year,
@@ -924,6 +1139,28 @@ def build_all(write_files=True):
             "CLIENTI": clienti,
             "PRENOTAZIONI": 1,
             "NOTTI": notti,
+        })
+        fin_normalized.append({
+            "h": "SOMBRA FLORESTA",
+            "y": dt_in.year,
+            "m": dt_in.month,
+            "cat": cat_label,
+            "uh": uh_label,
+            "pa": paese or "Non indicato",
+            "reg": regione or "Non indicato",
+            "cit": citta or "Non indicata",
+            "mc": classify_macro_channel(agency),
+            "ch": canonicalize_fin_operator(agency),
+            "px": clienti,
+            "nt": notti,
+            "pr": 1,
+            "rv": rv,
+            "cs": 0.0,
+            "ct": is_cortesia,
+            "_ci": dt_in.isoformat(),
+            "_co": dt_out.isoformat() if dt_out else "",
+            "_cls": classify_cortesia(ospiti, agency, tarifa) if is_cortesia else "",
+            "_tar": tarifa,
         })
 
     # 4. Aggregate strictly without PII
@@ -979,12 +1216,87 @@ def build_all(write_files=True):
     hotels_found = sorted({r["HOTEL"] for r in records})
 
     now_str = datetime.datetime.now().strftime("%d/%m/%Y %H:%M:%S")
+
+    # Build financial JSON payload (strictly PII-free)
+    fin_agg = {}
+    cortesie_list = []
+    units_by_hc = defaultdict(set)
+    for fr in fin_normalized:
+        if fr["uh"] and fr["uh"] != "N/D":
+            units_by_hc[(fr["h"], fr["cat"])].add(fr["uh"])
+        key = (
+            fr["h"], fr["y"], fr["m"], fr["cat"], fr["uh"],
+            fr["pa"], fr["reg"], fr["cit"], fr["mc"], fr["ch"], fr["ct"]
+        )
+        if key not in fin_agg:
+            fin_agg[key] = [0, 0, 0, 0.0 if fr["rv"] is not None else None, 0.0]
+        bucket = fin_agg[key]
+        bucket[0] += fr["px"]
+        bucket[1] += fr["nt"]
+        bucket[2] += fr["pr"]
+        if fr["rv"] is not None:
+            bucket[3] = round((bucket[3] or 0.0) + fr["rv"], 2)
+        bucket[4] = round(bucket[4] + fr["cs"], 2)
+
+        if fr["ct"] == 1:
+            cortesie_list.append({
+                "ci": fr["_ci"],
+                "co": fr["_co"],
+                "h": fr["h"],
+                "y": fr["y"],
+                "m": fr["m"],
+                "cat": fr["cat"],
+                "uh": fr["uh"],
+                "cls": fr["_cls"],
+                "ch": fr["ch"],
+                "px": fr["px"],
+                "nt": fr["nt"],
+                "tar": fr["_tar"],
+            })
+
+    cortesie_list.sort(key=lambda c: (c["ci"], c["h"], c["uh"]))
+
+    fin_rows = []
+    for key, vals in fin_agg.items():
+        h, y, m, cat, uh, pa, reg, cit, mc, ch, ct = key
+        px, nt, pr, rv, cs = vals
+        fin_rows.append([h, y, m, cat, uh, pa, reg, cit, mc, ch, px, nt, pr, rv, cs, ct])
+    fin_rows.sort(key=lambda r: (r[1], r[2], r[0]), reverse=True)
+
+    has_fin_by_hotel = {
+        "SOMBRA FLORESTA": True,
+        "SOMBRA RESORT": resort_has_fin,
+        "SOMBRA HOTEL": hotel_has_fin,
+        "SOMBRA VILLAS": hotel_has_fin,
+    }
+    units_count_dict = {}
+    for (h, cat), uhs in units_by_hc.items():
+        units_count_dict.setdefault(h, {})[cat] = len(uhs)
+
+    fin_years = sorted({fr["y"] for fr in fin_normalized})
+    fin_payload = {
+        "success": True,
+        "meta": {
+            "last_modified": now_str,
+            "hotels": hotels_found,
+            "years": fin_years,
+            "has_financials_by_hotel": has_fin_by_hotel,
+            "brazil_uf_meta": {k: {"uf": v[0], "macro": v[1]} for k, v in BRAZIL_UF_META.items()},
+            "units_count_by_hotel_cat": units_count_dict,
+            "row_count": len(fin_rows),
+            "cortesie_count": len(cortesie_list),
+        },
+        "fields": ["h", "y", "m", "cat", "uh", "pa", "reg", "cit", "mc", "ch", "px", "nt", "pr", "rv", "cs", "ct"],
+        "rows": fin_rows,
+        "cortesie": cortesie_list,
+    }
+
     payload = {
         "success": True,
         "filename": "Mappe.xlsx (da Uploads)",
         "filepath": OUTPUT_XLSX,
         "last_modified": now_str,
-        "sheets": [SHEET_MAIN, SHEET_SUMMARY],
+        "sheets": [SHEET_MAIN, SHEET_SUMMARY, SHEET_FIN_SUMMARY],
         "current_sheet": SHEET_MAIN,
         "detected_columns": {
             "hotel": "HOTEL",
@@ -1007,6 +1319,8 @@ def build_all(write_files=True):
         os.makedirs(DATA_DIR, exist_ok=True)
         with open(OUTPUT_JSON, "w", encoding="utf-8") as jf:
             json.dump(payload, jf, ensure_ascii=False, separators=(",", ":"))
+        with open(OUTPUT_FIN_JSON, "w", encoding="utf-8") as ff:
+            json.dump(fin_payload, ff, ensure_ascii=False, separators=(",", ":"))
 
         # Write Mappe.xlsx with Sheet 1 (Provenienza Clienti) & Sheet 2 (Riepilogo Strutture)
         wb = openpyxl.Workbook()
@@ -1090,6 +1404,48 @@ def build_all(write_files=True):
         for idx, w in enumerate([26, 12, 16, 18, 12], start=1):
             ws_sum.column_dimensions[get_column_letter(idx)].width = w
 
+        # Sheet 3: Riepilogo Finanziario
+        ws_fin = wb.create_sheet(title=SHEET_FIN_SUMMARY)
+        ws_fin.append(["RIEPILOGO FINANZIARIO PER STRUTTURA E ANNO (CORTESIA = R$ 0,00)"])
+        ws_fin.cell(1, 1).font = Font(bold=True, size=13, color="083361")
+        fin_hdrs = ["HOTEL", "ANNO", "DATI R$", "RICAVI CAMERE (R$)", "NOTTI PAGANTI", "ADR PAGANTI (R$)", "CONSUMO (R$)", "SOGG. CORTESIA", "NOTTI CORTESIA", "NOTTI TOTALI"]
+        ws_fin.append(fin_hdrs)
+        for col_idx in range(1, len(fin_hdrs) + 1):
+            cell = ws_fin.cell(2, col_idx)
+            cell.fill = header_fill
+            cell.font = header_font
+            cell.alignment = Alignment(horizontal="center")
+
+        fin_hy = defaultdict(lambda: [0.0, 0, 0.0, 0, 0, 0])
+        for fr in fin_normalized:
+            hy = (fr["h"], fr["y"])
+            if fr["ct"] == 1:
+                fin_hy[hy][3] += 1
+                fin_hy[hy][4] += fr["nt"]
+            else:
+                if fr["rv"] is not None:
+                    fin_hy[hy][0] += fr["rv"]
+                fin_hy[hy][1] += fr["nt"]
+            fin_hy[hy][2] += fr["cs"]
+            fin_hy[hy][5] += fr["nt"]
+
+        for (h, y), (rv, pnt, cs, c_cnt, c_nt, tot_nt) in sorted(fin_hy.items()):
+            hf = has_fin_by_hotel.get(h, False)
+            adr = round(rv / pnt, 2) if (hf and pnt > 0) else None
+            ws_fin.append([
+                h, y, "Sì" if hf else "No (Solo Notti)",
+                round(rv, 2) if hf else None,
+                pnt if hf else tot_nt,
+                adr,
+                round(cs, 2) if hf else None,
+                c_cnt if hf else None,
+                c_nt if hf else None,
+                tot_nt
+            ])
+
+        for idx, w in enumerate([20, 8, 16, 20, 14, 18, 16, 15, 15, 14], start=1):
+            ws_fin.column_dimensions[get_column_letter(idx)].width = w
+
         wb.save(OUTPUT_XLSX)
 
     stats = {
@@ -1116,6 +1472,17 @@ def build_all(write_files=True):
         "br_states": sorted({r["REGIONE"] for r in records if r["PAESE"] == "BRASILE" and r["REGIONE"]}),
         "no_country_clienti": sum(r["CLIENTI"] for r in records if not r["PAESE"]),
         "total_clienti": sum(r["CLIENTI"] for r in records),
+        "fin_rows": len(fin_rows),
+        "cortesie_count": len(cortesie_list),
+        "cortesie_by_hotel_year": {
+            f"{h}_{y}": {
+                "stays": sum(1 for c in cortesie_list if c["h"] == h and c["y"] == y),
+                "nights": sum(c["nt"] for c in cortesie_list if c["h"] == h and c["y"] == y),
+            }
+            for h in ("SOMBRA FLORESTA", "SOMBRA RESORT")
+            for y in fin_years
+        },
+        "has_financials_by_hotel": has_fin_by_hotel,
     }
     return payload, stats
 
@@ -1123,11 +1490,15 @@ def build_all(write_files=True):
 if __name__ == "__main__":
     payload, stats = build_all(write_files=True)
     print("ETL completed successfully!")
-    print(f"  Output Excel : {OUTPUT_XLSX}")
-    print(f"  Output JSON  : {OUTPUT_JSON}")
+    print(f"  Output Excel   : {OUTPUT_XLSX}")
+    print(f"  Output JSON    : {OUTPUT_JSON}")
+    print(f"  Output Fin JSON: {OUTPUT_FIN_JSON}")
     print(f"  Floresta dupes removed : {stats['floresta_duplicates_removed']}")
     print(f"  Total deduplicated rows: {stats['total_raw_deduplicated']}")
     print(f"  Total aggregated rows  : {stats['total_aggregated_rows']}")
+    print(f"  Total fin agg rows     : {stats['fin_rows']}")
+    print(f"  Total Cortesie (R$ 0)  : {stats['cortesie_count']} -> {stats['cortesie_by_hotel_year']}")
+    print(f"  Has financials by hotel: {stats['has_financials_by_hotel']}")
     print(f"  Total guests (CLIENTI) : {stats['total_clienti']}")
     print(f"  Guests without country : {stats['no_country_clienti']}")
     print(f"  Unmapped Floresta cities: {stats['unmapped_floresta_cities']}")

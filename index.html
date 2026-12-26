@@ -20,7 +20,7 @@
   <link rel="stylesheet" href="lib/leaflet.css">
   
   <!-- Custom Style -->
-  <link rel="stylesheet" href="style.css?v=6.1">
+  <link rel="stylesheet" href="style.css?v=6.2">
 </head>
 <body>
   <!-- Login Overlay (Accesso Riservato Sombra Suite) -->
@@ -93,6 +93,27 @@
       <a href="#" class="nav-item" data-view="view-database" id="nav-database">
         <i class="ph ph-table"></i>
         <span>Database &amp; Dati</span>
+      </a>
+
+      <!-- Sezione Analisi Finanziaria -->
+      <div class="nav-section-title">
+        <span>ANALISI FINANZIARIA</span>
+      </div>
+      <a href="#" class="nav-item" data-view="view-fin-sintesi" id="nav-fin-sintesi">
+        <i class="ph ph-currency-circle-dollar"></i>
+        <span>Sintesi Ricavi &amp; Trend</span>
+      </a>
+      <a href="#" class="nav-item" data-view="view-fin-canali-cat" id="nav-fin-canali-cat">
+        <i class="ph ph-buildings"></i>
+        <span>Canali, Categorie &amp; Unità</span>
+      </a>
+      <a href="#" class="nav-item" data-view="view-fin-geografia" id="nav-fin-geografia">
+        <i class="ph ph-globe-stand"></i>
+        <span>Ricavi per Geografia</span>
+      </a>
+      <a href="#" class="nav-item" data-view="view-fin-cortesie" id="nav-fin-cortesie">
+        <i class="ph ph-gift"></i>
+        <span>Registro Cortesie (R$ 0)</span>
       </a>
 
       <!-- Sezione Strumenti & Sistema -->
@@ -603,6 +624,559 @@
                   <tr id="dbTableHeaderRow"></tr>
                 </thead>
                 <tbody id="dbTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======================================================== -->
+      <!-- ANALISI FINANZIARIA - VIEW 1: SINTESI RICAVI & TREND     -->
+      <!-- ======================================================== -->
+      <section class="view-section" id="view-fin-sintesi">
+        <div class="analytics-view-container">
+          <div id="finFilterBarSintesi" class="fin-filter-bar-host"></div>
+          <div id="finNoDataBannerSintesi" class="fin-info-banner" style="display: none;"></div>
+
+          <div class="fin-kpi-grid">
+            <div class="analytics-kpi-card fin-kpi-card">
+              <div class="kpi-icon-wrap bg-blue"><i class="ph ph-currency-circle-dollar"></i></div>
+              <div class="kpi-content">
+                <span class="kpi-label">Ricavi Camere</span>
+                <h3 class="kpi-num" id="finKpiRevenue">-</h3>
+                <span class="kpi-sub" id="finKpiRevenueSub">-</span>
+              </div>
+            </div>
+            <div class="analytics-kpi-card fin-kpi-card">
+              <div class="kpi-icon-wrap bg-emerald"><i class="ph ph-moon-stars"></i></div>
+              <div class="kpi-content">
+                <span class="kpi-label">Notti Paganti</span>
+                <h3 class="kpi-num" id="finKpiPaidNights">-</h3>
+                <span class="kpi-sub" id="finKpiPaidNightsSub">-</span>
+              </div>
+            </div>
+            <div class="analytics-kpi-card fin-kpi-card">
+              <div class="kpi-icon-wrap bg-purple"><i class="ph ph-chart-line-up"></i></div>
+              <div class="kpi-content">
+                <span class="kpi-label">Tariffa Media (ADR)</span>
+                <h3 class="kpi-num" id="finKpiAdr">-</h3>
+                <span class="kpi-sub" id="finKpiAdrSub">Escluse Cortesie R$ 0</span>
+              </div>
+            </div>
+            <div class="analytics-kpi-card fin-kpi-card">
+              <div class="kpi-icon-wrap bg-orange"><i class="ph ph-clock-countdown"></i></div>
+              <div class="kpi-content">
+                <span class="kpi-label">Durata Media (LOS)</span>
+                <h3 class="kpi-num" id="finKpiLos">-</h3>
+                <span class="kpi-sub" id="finKpiLosSub">- pax / camera</span>
+              </div>
+            </div>
+            <div class="analytics-kpi-card fin-kpi-card">
+              <div class="kpi-icon-wrap bg-blue"><i class="ph ph-receipt"></i></div>
+              <div class="kpi-content">
+                <span class="kpi-label" id="finKpiConsumoLabel">Consumi / Extra</span>
+                <h3 class="kpi-num" id="finKpiConsumo">-</h3>
+                <span class="kpi-sub" id="finKpiConsumoSub">-</span>
+              </div>
+            </div>
+            <div class="analytics-kpi-card fin-kpi-card">
+              <div class="kpi-icon-wrap bg-emerald"><i class="ph ph-gift"></i></div>
+              <div class="kpi-content">
+                <span class="kpi-label">Cortesie (R$ 0,00)</span>
+                <h3 class="kpi-num" id="finKpiCortesia">-</h3>
+                <span class="kpi-sub" id="finKpiCortesiaSub">- notti offerte</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="charts-grid-2col">
+            <div class="chart-card">
+              <div class="chart-header">
+                <div>
+                  <h3 class="chart-title">Evoluzione Mensile Ricavi &amp; ADR</h3>
+                  <p class="chart-subtitle" id="finMonthlyChartSub">Confronto mensile ricavi camere (R$) e tariffa media ADR paganti</p>
+                </div>
+                <span class="badge-tag" id="finMonthlyChartBadge">2026 vs 2025</span>
+              </div>
+              <div class="chart-canvas-container">
+                <canvas id="chartFinMonthlyRevAdr"></canvas>
+              </div>
+            </div>
+
+            <div class="chart-card">
+              <div class="chart-header">
+                <div>
+                  <h3 class="chart-title">Confronto Ricavi per Struttura</h3>
+                  <p class="chart-subtitle">Ricavi camere R$ delle strutture con dati monetari</p>
+                </div>
+                <span class="badge-tag">Strutture</span>
+              </div>
+              <div class="chart-canvas-container">
+                <canvas id="chartFinByHotel"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="card mt-3">
+            <div class="table-card-header">
+              <div>
+                <h3 class="chart-title">Tabella Evoluzione Mensile</h3>
+                <p class="chart-subtitle">Ricavi camere, confronto YoY, notti paganti, ADR, LOS e notti Cortesia (R$ 0,00)</p>
+              </div>
+              <div class="table-actions">
+                <button type="button" id="btnExportFinMonthlyExcel" class="btn btn-secondary btn-sm">
+                  <i class="ph ph-file-xls"></i> Scarica Excel
+                </button>
+              </div>
+            </div>
+            <div class="table-responsive">
+              <table class="fin-table">
+                <thead>
+                  <tr>
+                    <th>Mese</th>
+                    <th class="num">Ricavi Camere</th>
+                    <th class="num">Anno Prec.</th>
+                    <th class="num">Δ% YoY</th>
+                    <th class="num">Notti Pag.</th>
+                    <th class="num">Prenot.</th>
+                    <th class="num">Ospiti (Pax)</th>
+                    <th class="num">ADR Pag.</th>
+                    <th class="num">LOS</th>
+                    <th class="num">Notti R$ 0</th>
+                  </tr>
+                </thead>
+                <tbody id="finMonthlyTableBody"></tbody>
+                <tfoot id="finMonthlyTableFoot"></tfoot>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======================================================== -->
+      <!-- ANALISI FINANZIARIA - VIEW 2: CANALI, CATEGORIE & UNITA  -->
+      <!-- ======================================================== -->
+      <section class="view-section" id="view-fin-canali-cat">
+        <div class="analytics-view-container">
+          <div id="finFilterBarCanaliCat" class="fin-filter-bar-host"></div>
+          <div id="finNoDataBannerCanaliCat" class="fin-info-banner" style="display: none;"></div>
+
+          <div class="analytics-kpi-row">
+            <div class="analytics-kpi-card fin-kpi-card">
+              <div class="kpi-icon-wrap bg-blue"><i class="ph ph-globe"></i></div>
+              <div class="kpi-content">
+                <span class="kpi-label">TOTALE OTA</span>
+                <h3 class="kpi-num" id="finMacroOtaRev">-</h3>
+                <span class="kpi-sub" id="finMacroOtaSub">-</span>
+              </div>
+            </div>
+            <div class="analytics-kpi-card fin-kpi-card">
+              <div class="kpi-icon-wrap bg-emerald"><i class="ph ph-user-check"></i></div>
+              <div class="kpi-content">
+                <span class="kpi-label">TOTALE DIRECT</span>
+                <h3 class="kpi-num" id="finMacroDirectRev">-</h3>
+                <span class="kpi-sub" id="finMacroDirectSub">-</span>
+              </div>
+            </div>
+            <div class="analytics-kpi-card fin-kpi-card">
+              <div class="kpi-icon-wrap bg-purple"><i class="ph ph-briefcase"></i></div>
+              <div class="kpi-content">
+                <span class="kpi-label">TOTALE AGENZIE &amp; T.O.</span>
+                <h3 class="kpi-num" id="finMacroAgenzieRev">-</h3>
+                <span class="kpi-sub" id="finMacroAgenzieSub">-</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="charts-grid-2col">
+            <div class="chart-card">
+              <div class="chart-header">
+                <div>
+                  <h3 class="chart-title">Evoluzione Mensile per Macro-Canale</h3>
+                  <p class="chart-subtitle">Mix ricavi mensile OTA vs Direct vs Agenzie &amp; T.O.</p>
+                </div>
+                <span class="badge-tag">Mix R$</span>
+              </div>
+              <div class="chart-canvas-container">
+                <canvas id="chartFinMacroMonthly"></canvas>
+              </div>
+            </div>
+
+            <div class="chart-card">
+              <div class="chart-header">
+                <div>
+                  <h3 class="chart-title">Top Operatori per Ricavi</h3>
+                  <p class="chart-subtitle">Principali canali e tour operator per fatturato camere</p>
+                </div>
+                <span class="badge-tag">Top 10</span>
+              </div>
+              <div class="chart-canvas-container">
+                <canvas id="chartFinTopOperators"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="card mt-3">
+            <div class="table-card-header">
+              <div>
+                <h3 class="chart-title">Canali di Vendita, OTA &amp; Tour Operator</h3>
+                <p class="chart-subtitle">Dettaglio gerarchico con subtotali per macro-canale, % Mix, YoY, Notti, ADR e LOS</p>
+              </div>
+              <div class="table-actions">
+                <button type="button" id="btnExportFinChannelsExcel" class="btn btn-secondary btn-sm">
+                  <i class="ph ph-file-xls"></i> Scarica Excel
+                </button>
+              </div>
+            </div>
+            <div class="table-responsive">
+              <table class="fin-table">
+                <thead>
+                  <tr>
+                    <th>Canale / Operatore</th>
+                    <th class="num">Ricavi</th>
+                    <th class="num">% Mix</th>
+                    <th class="num">Anno Prec.</th>
+                    <th class="num">Δ% YoY</th>
+                    <th class="num">Notti Pag.</th>
+                    <th class="num">Pren.</th>
+                    <th class="num">ADR</th>
+                    <th class="num">LOS</th>
+                  </tr>
+                </thead>
+                <tbody id="finChannelsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="charts-grid-2col mt-3">
+            <div class="chart-card">
+              <div class="chart-header">
+                <div>
+                  <h3 class="chart-title">Ricavi per Categoria Appartamento / UH</h3>
+                  <p class="chart-subtitle">Confronto fatturato tra le categorie attive</p>
+                </div>
+                <span class="badge-tag">Categorie</span>
+              </div>
+              <div class="chart-canvas-container">
+                <canvas id="chartFinCategories"></canvas>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="table-card-header">
+                <div>
+                  <h3 class="chart-title">Confronto Categorie</h3>
+                  <p class="chart-subtitle">ADR, LOS, % Mix e notti Cortesia (R$ 0)</p>
+                </div>
+              </div>
+              <div class="table-responsive">
+                <table class="fin-table">
+                  <thead>
+                    <tr>
+                      <th>Categoria</th>
+                      <th>Struttura</th>
+                      <th class="num">Unità</th>
+                      <th class="num">Ricavi</th>
+                      <th class="num">% Mix</th>
+                      <th class="num">Δ% YoY</th>
+                      <th class="num">Notti Pag.</th>
+                      <th class="num">ADR</th>
+                      <th class="num">LOS</th>
+                      <th class="num">R$ 0</th>
+                    </tr>
+                  </thead>
+                  <tbody id="finCategoriesTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="card mt-3">
+            <div class="table-card-header">
+              <div>
+                <h3 class="chart-title">Performance Singole Unità / Appartamenti</h3>
+                <p class="chart-subtitle">Classifica per ricavi camere, % sulla categoria, ADR e notti Cortesia (R$ 0)</p>
+              </div>
+              <div class="table-controls-row">
+                <div class="search-input-wrap">
+                  <i class="ph ph-magnifying-glass"></i>
+                  <input type="text" id="finUnitSearch" class="form-control input-search" placeholder="Cerca unità, categoria, struttura...">
+                </div>
+                <button type="button" id="btnExportFinUnitsExcel" class="btn btn-secondary btn-sm">
+                  <i class="ph ph-file-xls"></i> Scarica Excel
+                </button>
+              </div>
+            </div>
+            <div class="table-responsive">
+              <table class="fin-table">
+                <thead>
+                  <tr>
+                    <th>Unità / UH</th>
+                    <th>Struttura</th>
+                    <th>Categoria</th>
+                    <th class="num">Ricavi</th>
+                    <th class="num">% Cat.</th>
+                    <th class="num">Δ% YoY</th>
+                    <th class="num">Notti Pag.</th>
+                    <th class="num">ADR</th>
+                    <th class="num">Notti R$ 0</th>
+                  </tr>
+                </thead>
+                <tbody id="finUnitsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======================================================== -->
+      <!-- ANALISI FINANZIARIA - VIEW 3: RICAVI PER GEOGRAFIA       -->
+      <!-- ======================================================== -->
+      <section class="view-section" id="view-fin-geografia">
+        <div class="analytics-view-container">
+          <div id="finFilterBarGeo" class="fin-filter-bar-host"></div>
+          <div id="finNoDataBannerGeo" class="fin-info-banner" style="display: none;"></div>
+
+          <div class="analytics-kpi-row">
+            <div class="analytics-kpi-card fin-kpi-card">
+              <div class="kpi-icon-wrap bg-emerald"><i class="ph ph-flag-banner"></i></div>
+              <div class="kpi-content">
+                <span class="kpi-label">Mercato Domestico (Brasile)</span>
+                <h3 class="kpi-num" id="finGeoBrRev">-</h3>
+                <span class="kpi-sub" id="finGeoBrSub">-</span>
+              </div>
+            </div>
+            <div class="analytics-kpi-card fin-kpi-card">
+              <div class="kpi-icon-wrap bg-blue"><i class="ph ph-airplane"></i></div>
+              <div class="kpi-content">
+                <span class="kpi-label">Estero &amp; Non Specificato</span>
+                <h3 class="kpi-num" id="finGeoExtRev">-</h3>
+                <span class="kpi-sub" id="finGeoExtSub">-</span>
+              </div>
+            </div>
+            <div class="analytics-kpi-card fin-kpi-card">
+              <div class="kpi-icon-wrap bg-purple"><i class="ph ph-moon"></i></div>
+              <div class="kpi-content">
+                <span class="kpi-label">Notti Brasile vs Estero</span>
+                <h3 class="kpi-num" id="finGeoNightsRatio">-</h3>
+                <span class="kpi-sub" id="finGeoNightsSub">-</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="charts-grid-2col">
+            <div class="chart-card">
+              <div class="chart-header">
+                <div>
+                  <h3 class="chart-title">Ricavi per Macro-Regione (Brasile)</h3>
+                  <p class="chart-subtitle">Nordeste, Sudeste, Centro-Oeste, Sul, Norte</p>
+                </div>
+                <span class="badge-tag">Brasile</span>
+              </div>
+              <div class="chart-canvas-container">
+                <canvas id="chartFinMacroRegions"></canvas>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="table-card-header">
+                <div>
+                  <h3 class="chart-title">Macro-Regioni Brasile</h3>
+                  <p class="chart-subtitle">Quota sul mercato domestico, YoY, ADR e LOS</p>
+                </div>
+              </div>
+              <div class="table-responsive">
+                <table class="fin-table">
+                  <thead>
+                    <tr>
+                      <th>Macro-Regione</th>
+                      <th class="num">Ricavi</th>
+                      <th class="num">% BR</th>
+                      <th class="num">Δ% YoY</th>
+                      <th class="num">Notti</th>
+                      <th class="num">Pren.</th>
+                      <th class="num">ADR</th>
+                      <th class="num">LOS</th>
+                    </tr>
+                  </thead>
+                  <tbody id="finMacroRegionsTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="card mt-3">
+            <div class="table-card-header">
+              <div>
+                <h3 class="chart-title">Classifica Completa Stati Brasiliani (UF) &amp; Top Città</h3>
+                <p class="chart-subtitle">Ricavi camere, quota su Brasile e Totale, Δ% YoY, ADR e città principali</p>
+              </div>
+              <div class="table-actions">
+                <button type="button" id="btnExportFinGeoExcel" class="btn btn-secondary btn-sm">
+                  <i class="ph ph-file-xls"></i> Scarica Excel
+                </button>
+              </div>
+            </div>
+            <div class="table-responsive">
+              <table class="fin-table">
+                <thead>
+                  <tr>
+                    <th>UF</th>
+                    <th>Stato</th>
+                    <th>Macro-Regione</th>
+                    <th class="num">Ricavi</th>
+                    <th class="num">% BR</th>
+                    <th class="num">% Tot.</th>
+                    <th class="num">Δ% YoY</th>
+                    <th class="num">Notti</th>
+                    <th class="num">Pren.</th>
+                    <th class="num">ADR</th>
+                    <th>Top Città nello Stato</th>
+                  </tr>
+                </thead>
+                <tbody id="finStatesTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card mt-3">
+            <div class="table-card-header">
+              <div>
+                <h3 class="chart-title">Ripartizione per Nazione (Brasile &amp; Estero)</h3>
+                <p class="chart-subtitle">Ricavi camere, quota % totale, confronto YoY, ADR e LOS</p>
+              </div>
+            </div>
+            <div class="table-responsive">
+              <table class="fin-table">
+                <thead>
+                  <tr>
+                    <th>Nazione</th>
+                    <th class="num">Ricavi</th>
+                    <th class="num">% Tot.</th>
+                    <th class="num">Δ% YoY</th>
+                    <th class="num">Notti</th>
+                    <th class="num">Pren.</th>
+                    <th class="num">ADR</th>
+                    <th class="num">LOS</th>
+                  </tr>
+                </thead>
+                <tbody id="finNationsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======================================================== -->
+      <!-- ANALISI FINANZIARIA - VIEW 4: REGISTRO CORTESIE (R$ 0)   -->
+      <!-- ======================================================== -->
+      <section class="view-section" id="view-fin-cortesie">
+        <div class="analytics-view-container">
+          <div id="finFilterBarCortesie" class="fin-filter-bar-host"></div>
+
+          <div class="fin-cortesia-banner">
+            <i class="ph ph-gift" style="font-size: 1.35rem; color: #b45309; flex-shrink: 0;"></i>
+            <div>
+              <strong>Regola Classificazione CORTESIA (R$ 0,00):</strong>
+              <span>Per tutti i file Excel caricati, quando la diaria è pari a <strong>R$ 0,00</strong> il soggiorno è classificato come <strong>CORTESIA</strong> (offerto direttamente dalla struttura) ed è <strong>escluso dal calcolo di ADR e LOS commerciali</strong>. Dati nominativi ospiti e email non sono inclusi per tutela privacy.</span>
+            </div>
+          </div>
+
+          <div class="analytics-kpi-row">
+            <div class="analytics-kpi-card fin-kpi-card">
+              <div class="kpi-icon-wrap bg-orange"><i class="ph ph-gift"></i></div>
+              <div class="kpi-content">
+                <span class="kpi-label">Totale Soggiorni Cortesia</span>
+                <h3 class="kpi-num" id="finCortKpiStays">-</h3>
+                <span class="kpi-sub" id="finCortKpiStaysSub">-</span>
+              </div>
+            </div>
+            <div class="analytics-kpi-card fin-kpi-card">
+              <div class="kpi-icon-wrap bg-purple"><i class="ph ph-moon"></i></div>
+              <div class="kpi-content">
+                <span class="kpi-label">Totale Notti Cortesia</span>
+                <h3 class="kpi-num" id="finCortKpiNights">-</h3>
+                <span class="kpi-sub" id="finCortKpiNightsSub">- % sul totale notti</span>
+              </div>
+            </div>
+            <div class="analytics-kpi-card fin-kpi-card">
+              <div class="kpi-icon-wrap bg-blue"><i class="ph ph-house-line"></i></div>
+              <div class="kpi-content">
+                <span class="kpi-label">Cortesia / Uso Interno</span>
+                <h3 class="kpi-num" id="finCortKpiInternal">-</h3>
+                <span class="kpi-sub" id="finCortKpiInternalSub">- notti</span>
+              </div>
+            </div>
+            <div class="analytics-kpi-card fin-kpi-card">
+              <div class="kpi-icon-wrap bg-emerald"><i class="ph ph-users-four"></i></div>
+              <div class="kpi-content">
+                <span class="kpi-label">Fam Trip &amp; Staff</span>
+                <h3 class="kpi-num" id="finCortKpiOther">-</h3>
+                <span class="kpi-sub" id="finCortKpiOtherSub">- notti</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="charts-grid-2col">
+            <div class="chart-card">
+              <div class="chart-header">
+                <div>
+                  <h3 class="chart-title">Notti Cortesia (R$ 0) per Mese</h3>
+                  <p class="chart-subtitle">Distribuzione mensile dei pernottamenti offerti dalla struttura</p>
+                </div>
+                <span class="badge-tag">Mensile</span>
+              </div>
+              <div class="chart-canvas-container">
+                <canvas id="chartFinCortesieMonthly"></canvas>
+              </div>
+            </div>
+
+            <div class="chart-card">
+              <div class="chart-header">
+                <div>
+                  <h3 class="chart-title">Ripartizione per Classificazione</h3>
+                  <p class="chart-subtitle">Notti offerte per tipologia di cortesia</p>
+                </div>
+                <span class="badge-tag">Tipologia</span>
+              </div>
+              <div class="chart-canvas-container">
+                <canvas id="chartFinCortesieClass"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="card mt-3">
+            <div class="table-card-header">
+              <div>
+                <h3 class="chart-title">Registro di Controllo Soggiorni a R$ 0,00 (<span id="finCortesieRowCount">0</span>)</h3>
+                <p class="chart-subtitle">Lista completa dei soggiorni Cortesia (esclusi nomi ospiti ed email)</p>
+              </div>
+              <div class="table-controls-row">
+                <div class="search-input-wrap">
+                  <i class="ph ph-magnifying-glass"></i>
+                  <input type="text" id="finCortesieSearch" class="form-control input-search" placeholder="Cerca struttura, categoria, unità, canale...">
+                </div>
+                <button type="button" id="btnExportFinCortesieExcel" class="btn btn-secondary btn-sm">
+                  <i class="ph ph-file-xls"></i> Scarica Excel
+                </button>
+              </div>
+            </div>
+            <div class="table-responsive">
+              <table class="fin-table">
+                <thead>
+                  <tr>
+                    <th>Check-in</th>
+                    <th>Check-out</th>
+                    <th>Struttura</th>
+                    <th>Categoria</th>
+                    <th>Unità / UH</th>
+                    <th>Classificazione</th>
+                    <th>Operatore / Canale</th>
+                    <th class="num">Pax</th>
+                    <th class="num">Notti</th>
+                  </tr>
+                </thead>
+                <tbody id="finCortesieTableBody"></tbody>
               </table>
             </div>
           </div>
@@ -1159,6 +1733,7 @@
   <script src="lib/xlsx.full.min.js"></script>
   <script src="lib/html2canvas.min.js"></script>
   <script src="lib/jspdf.umd.min.js"></script>
-  <script src="app.js?v=6.3"></script>
+  <script src="app.js?v=6.4"></script>
+  <script src="finance.js?v=1.0"></script>
 </body>
 </html>

@@ -3121,6 +3121,26 @@ function switchView(viewId) {
     if (subEl) subEl.textContent = 'Tabella completa dei record caricati dal foglio Excel attivo';
     if (btnExportPng) btnExportPng.style.display = 'none';
     renderDatabaseView();
+  } else if (viewId === 'view-fin-sintesi') {
+    if (titleEl) titleEl.textContent = 'Analisi Finanziaria · Sintesi Ricavi & Trend';
+    if (subEl) subEl.textContent = 'Ricavi camere (R$), ADR, LOS, confronto YoY e notti Cortesia (R$ 0,00)';
+    if (btnExportPng) btnExportPng.style.display = 'none';
+    if (typeof window.onSwitchFinanceView === 'function') window.onSwitchFinanceView(viewId);
+  } else if (viewId === 'view-fin-canali-cat') {
+    if (titleEl) titleEl.textContent = 'Analisi Finanziaria · Canali, Categorie & Unità';
+    if (subEl) subEl.textContent = 'Fatturato per macro-canale (OTA, Direct, Agenzie), categorie e singole unità';
+    if (btnExportPng) btnExportPng.style.display = 'none';
+    if (typeof window.onSwitchFinanceView === 'function') window.onSwitchFinanceView(viewId);
+  } else if (viewId === 'view-fin-geografia') {
+    if (titleEl) titleEl.textContent = 'Analisi Finanziaria · Ricavi per Geografia';
+    if (subEl) subEl.textContent = 'Mercato domestico Brasile (Macro-Regioni e UF) vs Estero per ricavi e ADR';
+    if (btnExportPng) btnExportPng.style.display = 'none';
+    if (typeof window.onSwitchFinanceView === 'function') window.onSwitchFinanceView(viewId);
+  } else if (viewId === 'view-fin-cortesie') {
+    if (titleEl) titleEl.textContent = 'Analisi Finanziaria · Registro Cortesie (R$ 0,00)';
+    if (subEl) subEl.textContent = 'Soggiorni offerti direttamente dalla struttura (esclusi da ADR e LOS commerciali)';
+    if (btnExportPng) btnExportPng.style.display = 'none';
+    if (typeof window.onSwitchFinanceView === 'function') window.onSwitchFinanceView(viewId);
   } else if (viewId === 'view-strumenti') {
     if (titleEl) titleEl.textContent = 'Strumenti & Personalizzazione Mappe';
     if (subEl) subEl.textContent = 'Configurazione colori, sfondi cartografici, visualizzazione confini ed etichette';
@@ -4301,6 +4321,7 @@ function setupEventListeners() {
   if (btnExport) btnExport.addEventListener('click', exportMapToExcel);
   document.getElementById('btnReload').addEventListener('click', () => {
     fetchExcelData(state.currentSheet, true);
+    if (typeof window.reloadFinanceData === 'function') window.reloadFinanceData();
   });
 
   // Channel Modal Controls

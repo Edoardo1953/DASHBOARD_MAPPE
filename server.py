@@ -251,6 +251,50 @@ def get_uploads_data_json(force_rebuild=False):
 
     return None
 
+
+def get_finance_data_json(force_rebuild=False):
+    """
+    Ensures data/analisi_finanziaria.json is built and up-to-date
+    with respect to the four Excel files in Uploads/.
+    Returns the JSON payload dict, or None if unavailable.
+    """
+    uploads_dir = os.path.join(BASE_DIR, "Uploads")
+    fin_json_path = os.path.join(BASE_DIR, "data", "analisi_finanziaria.json")
+    required_files = [
+        os.path.join(uploads_dir, "Dados Floresta I.xlsx"),
+        os.path.join(uploads_dir, "Dados Floresta II.xlsx"),
+        os.path.join(uploads_dir, "Dados Hotel.xlsx"),
+        os.path.join(uploads_dir, "Dados Resort.xlsx"),
+    ]
+    has_uploads = all(os.path.exists(p) for p in required_files)
+
+    need_rebuild = False
+    if has_uploads:
+        if force_rebuild or not os.path.exists(fin_json_path):
+            need_rebuild = True
+        else:
+            json_mtime = os.path.getmtime(fin_json_path)
+            latest_upload_mtime = max(os.path.getmtime(p) for p in required_files)
+            if latest_upload_mtime > json_mtime:
+                need_rebuild = True
+
+    if need_rebuild:
+        try:
+            import build_data
+            build_data.build_all(write_files=True)
+            print("Dati finanziari rigenerati con successo da Uploads/ -> data/analisi_finanziaria.json")
+        except Exception as e:
+            print(f"Errore rigenerazione dati finanziari da Uploads/: {e}")
+
+    if os.path.exists(fin_json_path):
+        try:
+            with open(fin_json_path, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except Exception as e:
+            print(f"Errore lettura {fin_json_path}: {e}")
+
+    return None
+
 def enrich_and_save_excel(file_path, sheet_name=None):
     """
     Checks the Excel file for any rows where CITTA is present but PAESE, REGIONE, or PROVINCIA are empty.
@@ -673,6 +717,21 @@ class MapDashboardHandler(http.server.SimpleHTTPRequestHandler):
             self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
             self.end_headers()
             self.wfile.write(json.dumps(res, ensure_ascii=False).encode("utf-8"))
+            return
+
+        if parsed.path == "/api/finance":
+            params = urllib.parse.parse_qs(parsed.query)
+            force_reload = params.get("reload", ["0"])[0] in ("1", "true", "yes")
+            fin_payload = get_finance_data_json(force_rebuild=force_reload)
+            if fin_payload is None:
+                fin_payload = {"success": False, "error": "Dati finanziari non disponibili."}
+
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
+            self.end_headers()
+            self.wfile.write(json.dumps(fin_payload, ensure_ascii=False).encode("utf-8"))
             return
 
         if parsed.path == "/api/status":
