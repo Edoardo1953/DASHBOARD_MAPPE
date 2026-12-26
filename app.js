@@ -1478,6 +1478,10 @@ async function fetchExcelData(sheetName = null, forceReload = false) {
 function _t(key, vars) { return typeof window.t === 'function' ? window.t(key, vars) : key; }
 function _mn(m, short) { return typeof window.getMonthName === 'function' ? window.getMonthName(m, short) : (MONTH_NAMES[parseInt(m, 10)] || `Mese ${m}`); }
 function _tc(name) { return typeof window.translateCountry === 'function' ? window.translateCountry(name) : (name || 'Non indicato'); }
+function _groupName() {
+  const lang = typeof window.getLang === 'function' ? window.getLang() : 'it';
+  return lang === 'pt' ? 'Grupo Sombra' : (lang === 'en' ? 'Sombra Group' : 'Gruppo Sombra');
+}
 
 // Setup Filters and Controls
 function setupControls() {
@@ -2352,8 +2356,9 @@ function updateSummaryPanel(aggregated) {
   if (hotelBadge) {
     const iconHtml = '<img src="Loghi/Sombra marca nova sfondo trasparente senza testo.png" class="summary-badge-logo" alt="Sombra">';
     if (!state.hotelFilter || state.hotelFilter === '' || /tutti/i.test(state.hotelFilter)) {
-      hotelBadge.innerHTML = `${iconHtml} <span>Gruppo Sombra</span>`;
-      hotelBadge.title = 'Gruppo Sombra (Tutti i 4 Hotel Nord-Est)';
+      const gn = _groupName();
+      hotelBadge.innerHTML = `${iconHtml} <span>${gn}</span>`;
+      hotelBadge.title = _t('all_structures');
     } else {
       const hClean = state.hotelFilter.replace(/^🏨\s*/, '');
       hotelBadge.innerHTML = `${iconHtml} <span>${hClean}</span>`;
@@ -2805,15 +2810,15 @@ function renderChannelTable() {
   if (footerTotal) footerTotal.textContent = formatNumber(grandTotal);
 
   if (subtitleEl) {
-    const hotelDesc = state.hotelFilter || 'Tutti i 4 Hotel';
-    const periodDesc = (state.yearFilter ? `Anno ${state.yearFilter}` : 'Tutti gli Anni') + (state.monthFilter ? ` - ${MONTH_NAMES[state.monthFilter] || state.monthFilter}` : '');
-    subtitleEl.textContent = `Prospetto Canali per: ${hotelDesc} · ${periodDesc}`;
+    const hotelDesc = state.hotelFilter || _t('all_structures');
+    const periodDesc = (state.yearFilter ? _t('year_prefix', { year: state.yearFilter }) : _t('all_years')) + (state.monthFilter ? ` - ${_mn(state.monthFilter, false) || state.monthFilter}` : '');
+    subtitleEl.textContent = _t('canali.modal_sub', { hotel: hotelDesc, period: periodDesc });
   }
 
   tbody.innerHTML = '';
 
   if (grandTotal === 0) {
-    tbody.innerHTML = `<tr><td colspan="3" style="text-align:center; color:#94a3b8; padding:20px;">Nessun dato di canale/provenienza trovato per i filtri selezionati.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="3" style="text-align:center; color:#94a3b8; padding:20px;">${_t('canali.no_data')}</td></tr>`;
     return;
   }
 
@@ -3168,8 +3173,8 @@ function switchView(viewId) {
     renderAccessLogsTable();
     initWebhookInput();
   } else if (viewId === 'view-info') {
-    if (titleEl) titleEl.textContent = 'Condivisione Web & Configurazione';
-    if (subEl) subEl.textContent = 'Guida alla distribuzione in rete aziendale e hosting Cloud';
+    if (titleEl) titleEl.textContent = _t('title.strumenti');
+    if (subEl) subEl.textContent = _t('sub.strumenti');
     if (btnExportPng) btnExportPng.style.display = 'none';
   }
 
@@ -3222,8 +3227,8 @@ function renderClientiView() {
   const titleEl = document.getElementById('pageMainTitle');
   const subEl = document.getElementById('pageSubTitle');
   if (state.activeView === 'view-clienti') {
-    if (titleEl) titleEl.textContent = isSingleHotel ? `Analisi Clienti Gruppo Sombra · ${state.hotelFilter}` : 'Analisi Clienti Gruppo Sombra · Presenze e Trend';
-    if (subEl) subEl.textContent = isSingleHotel ? `Analisi dettagliata presenze, provenienza regionale e trend per ${state.hotelFilter}` : 'Statistiche complessive Gruppo Sombra, ripartizione per struttura e andamento temporale';
+    if (titleEl) titleEl.textContent = isSingleHotel ? _t('title.clienti_hotel', { hotel: state.hotelFilter }) : _t('title.clienti');
+    if (subEl) subEl.textContent = isSingleHotel ? _t('sub.clienti_hotel', { hotel: state.hotelFilter }) : _t('sub.clienti');
   }
 
   const filteredRows = getFilteredRows();
@@ -3370,7 +3375,7 @@ function renderClientiView() {
   } else {
     if (c1Title) c1Title.textContent = _t('clienti.c1_title_group');
     if (c1Sub) c1Sub.textContent = _t('clienti.c1_sub_group');
-    if (c1Badge) c1Badge.innerHTML = `${logoBadgeHtml} Gruppo Sombra`;
+    if (c1Badge) c1Badge.innerHTML = `${logoBadgeHtml} ${_groupName()}`;
   }
 
   const c2Badge = document.getElementById('chartMonthlyTrendBadge');
@@ -3407,7 +3412,7 @@ function renderClientiView() {
         data: {
           labels: rLabels,
           datasets: [{
-            label: 'Ospiti',
+            label: _t('guests'),
             data: rData,
             backgroundColor: colors.slice(0, rLabels.length),
             borderRadius: 6
@@ -3421,7 +3426,7 @@ function renderClientiView() {
             legend: { display: false },
             tooltip: {
               callbacks: {
-                label: ctx => ` ${formatNumber(ctx.raw)} Ospiti (${totalGuests > 0 ? ((ctx.raw / totalGuests) * 100).toFixed(1) : '0.0'}%)`
+                label: ctx => ` ${formatNumber(ctx.raw)} ${_t('guests')} (${totalGuests > 0 ? ((ctx.raw / totalGuests) * 100).toFixed(1) : '0.0'}%)`
               }
             }
           },
@@ -3445,7 +3450,7 @@ function renderClientiView() {
         data: {
           labels: hLabels,
           datasets: [{
-            label: 'Numero Ospiti',
+            label: _t('guests'),
             data: hData,
             backgroundColor: colors.slice(0, hLabels.length),
             borderRadius: 8
@@ -3458,7 +3463,7 @@ function renderClientiView() {
             legend: { display: false },
             tooltip: {
               callbacks: {
-                label: ctx => ` ${formatNumber(ctx.raw)} Ospiti (${totalGuests > 0 ? ((ctx.raw / totalGuests) * 100).toFixed(1) : '0.0'}%)`
+                label: ctx => ` ${formatNumber(ctx.raw)} ${_t('guests')} (${totalGuests > 0 ? ((ctx.raw / totalGuests) * 100).toFixed(1) : '0.0'}%)`
               }
             }
           },
@@ -3516,7 +3521,7 @@ function renderClientiView() {
           legend: { display: false },
           tooltip: {
             callbacks: {
-              label: ctx => ` ${formatNumber(ctx.raw)} Ospiti`
+              label: ctx => ` ${formatNumber(ctx.raw)} ${_t('guests')}`
             }
           }
         },
@@ -3547,7 +3552,7 @@ function renderClientiView() {
         labels: sortedCities.map(c => c[0]),
         datasets: [{
           axis: 'y',
-          label: 'Ospiti',
+          label: _t('guests'),
           data: sortedCities.map(c => c[1]),
           backgroundColor: '#3b82f6',
           borderRadius: 6
@@ -3561,7 +3566,7 @@ function renderClientiView() {
           legend: { display: false },
           tooltip: {
             callbacks: {
-              label: ctx => ` ${formatNumber(ctx.raw)} Ospiti (${totalGuests > 0 ? ((ctx.raw / totalGuests) * 100).toFixed(1) : 0}%)`
+              label: ctx => ` ${formatNumber(ctx.raw)} ${_t('guests')} (${totalGuests > 0 ? ((ctx.raw / totalGuests) * 100).toFixed(1) : 0}%)`
             }
           }
         },
@@ -3779,12 +3784,43 @@ function renderCanaliPageView() {
       });
     }
 
+    const channelSharePctLabels = {
+      id: 'channelSharePctLabels',
+      afterDatasetsDraw(chart) {
+        const { ctx } = chart;
+        const meta = chart.getDatasetMeta(0);
+        const data = chart.data.datasets[0].data;
+        if (!meta || !meta.data) return;
+        meta.data.forEach((bar, i) => {
+          const val = Number(data[i]) || 0;
+          if (!bar || !(val > 0)) return;
+          const pct = grandTotalGuests > 0 ? (val / grandTotalGuests) * 100 : 0;
+          const label = pct.toFixed(1) + '%';
+          const barH = Math.abs(bar.base - bar.y);
+          ctx.save();
+          ctx.textAlign = 'center';
+          if (barH >= 24) {
+            ctx.font = '700 11.5px Outfit, sans-serif';
+            ctx.fillStyle = '#ffffff';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(label, bar.x, bar.y + barH / 2);
+          } else {
+            ctx.font = '700 11px Outfit, sans-serif';
+            ctx.fillStyle = '#0f172a';
+            ctx.textBaseline = 'bottom';
+            ctx.fillText(label, bar.x, bar.y - 5);
+          }
+          ctx.restore();
+        });
+      }
+    };
+
     state.charts.channelShare = new Chart(ctxShare, {
       type: 'bar',
       data: {
         labels: barItems.map(i => i.label),
         datasets: [{
-          label: 'Numero Ospiti',
+          label: _t('guests'),
           data: barItems.map(i => i.value),
           backgroundColor: barItems.map(i => i.color),
           borderRadius: 6,
@@ -3794,6 +3830,7 @@ function renderCanaliPageView() {
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        layout: { padding: { top: 20 } },
         plugins: {
           legend: { display: false },
           tooltip: {
@@ -3802,7 +3839,7 @@ function renderCanaliPageView() {
                 const idx = items[0] ? items[0].dataIndex : 0;
                 return barItems[idx] ? barItems[idx].fullName : '';
               },
-              label: ctx => ` ${formatNumber(ctx.raw)} Ospiti (${grandTotalGuests > 0 ? ((ctx.raw / grandTotalGuests) * 100).toFixed(1) : '0.0'}%)`
+              label: ctx => ` ${formatNumber(ctx.raw)} ${_t('guests')} (${grandTotalGuests > 0 ? ((ctx.raw / grandTotalGuests) * 100).toFixed(1) : '0.0'}%)`
             }
           }
         },
@@ -3822,7 +3859,8 @@ function renderCanaliPageView() {
             }
           }
         }
-      }
+      },
+      plugins: [channelSharePctLabels]
     });
   }
 
@@ -3839,24 +3877,65 @@ function renderCanaliPageView() {
     const hotels = Object.keys(channelByHotel);
     const directVals = hotels.map(h => channelByHotel[h].direct);
     const otaVals = hotels.map(h => channelByHotel[h].ota);
+    const hotelTotals = hotels.map((_, idx) => (directVals[idx] || 0) + (otaVals[idx] || 0));
+
+    const channelByHotelPctLabels = {
+      id: 'channelByHotelPctLabels',
+      afterDatasetsDraw(chart) {
+        const { ctx } = chart;
+        [0, 1].forEach(dsIdx => {
+          if (!chart.isDatasetVisible(dsIdx)) return;
+          const meta = chart.getDatasetMeta(dsIdx);
+          const data = chart.data.datasets[dsIdx].data;
+          if (!meta || !meta.data) return;
+          meta.data.forEach((bar, i) => {
+            const val = Number(data[i]) || 0;
+            const tot = hotelTotals[i] || 0;
+            if (!bar || !(val > 0) || !(tot > 0)) return;
+            const pct = (val / tot) * 100;
+            const label = pct.toFixed(1) + '%';
+            const segH = Math.abs(bar.base - bar.y);
+            ctx.save();
+            ctx.textAlign = 'center';
+            if (segH >= 13) {
+              ctx.font = segH >= 18 ? '700 11.5px Outfit, sans-serif' : '700 10px Outfit, sans-serif';
+              ctx.fillStyle = '#ffffff';
+              ctx.textBaseline = 'middle';
+              ctx.fillText(label, bar.x, (bar.y + bar.base) / 2);
+            } else if (dsIdx === 1) {
+              ctx.font = '700 10.5px Outfit, sans-serif';
+              ctx.fillStyle = '#083361';
+              ctx.textBaseline = 'bottom';
+              ctx.fillText(label, bar.x, bar.y - 4);
+            }
+            ctx.restore();
+          });
+        });
+      }
+    };
 
     state.charts.channelByHotel = new Chart(ctxHotel, {
       type: 'bar',
       data: {
         labels: hotels,
         datasets: [
-          { label: 'Privati (Diretto)', data: directVals, backgroundColor: '#10b981', borderRadius: 4 },
-          { label: 'OTA & Agenzie', data: otaVals, backgroundColor: '#2563eb', borderRadius: 4 }
+          { label: _t('canali.direct_full'), data: directVals, backgroundColor: '#10b981', borderRadius: 4 },
+          { label: _t('canali.ota_agencies'), data: otaVals, backgroundColor: '#2563eb', borderRadius: 4 }
         ]
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        layout: { padding: { top: 18 } },
         plugins: {
           legend: { position: 'top', labels: { boxWidth: 12, font: { family: 'Outfit', size: 12 } } },
           tooltip: {
             callbacks: {
-              label: ctx => ` ${ctx.dataset.label}: ${formatNumber(ctx.raw)} Ospiti`
+              label: ctx => {
+                const tot = (directVals[ctx.dataIndex] || 0) + (otaVals[ctx.dataIndex] || 0);
+                const pct = tot > 0 ? ((ctx.raw / tot) * 100).toFixed(1) : '0.0';
+                return ` ${ctx.dataset.label}: ${formatNumber(ctx.raw)} ${_t('guests')} (${pct}%)`;
+              }
             }
           }
         },
@@ -3869,7 +3948,8 @@ function renderCanaliPageView() {
             ticks: { callback: v => formatNumber(v) }
           }
         }
-      }
+      },
+      plugins: [channelByHotelPctLabels]
     });
   }
 }
@@ -3900,23 +3980,24 @@ function renderAllChannelsDonutModal() {
   const stats = state.lastChannelStats || { totalDirect: 0, sortedAgencies: [], grandTotalGuests: 0 };
   const { totalDirect, sortedAgencies, grandTotalGuests } = stats;
 
-  const labels = [];
-  const data = [];
+  const items = [];
   if (totalDirect > 0) {
-    labels.push('Privati (Diretto)');
-    data.push(totalDirect);
+    items.push({ label: _t('canali.direct_full'), value: totalDirect, isDirect: true });
   }
   sortedAgencies.forEach(([name, g]) => {
     if (g > 0) {
-      labels.push(name);
-      data.push(g);
+      items.push({ label: name, value: g, isDirect: false });
     }
   });
+  items.sort((a, b) => b.value - a.value);
+
+  const labels = items.map(it => it.label);
+  const data = items.map(it => it.value);
 
   if (subEl) {
     const scope = state.hotelFilter || _t('all_structures');
     const period = state.yearFilter ? _t('year_prefix', { year: state.yearFilter }) : _t('all_years');
-    subEl.textContent = _t('canali.active_channels', { scope, period, n: labels.length });
+    subEl.textContent = _t('canali.active_channels', { scope, period, n: items.length });
   }
 
   if (state.charts.allChannelsDonut) state.charts.allChannelsDonut.destroy();
@@ -3927,9 +4008,9 @@ function renderAllChannelsDonutModal() {
     '#0284c7', '#a855f7', '#eab308', '#64748b', '#0d9488', '#e11d48',
     '#3b82f6', '#d946ef', '#22c55e', '#fb923c', '#475569', '#0ea5e9'
   ];
-  const bgColors = labels.map((_, i) => palette[i % palette.length]);
+  const bgColors = items.map((_, i) => palette[i % palette.length]);
 
-  state.charts.allChannelsDonut = new Chart(canvas, {
+  const donutChart = new Chart(canvas, {
     type: 'doughnut',
     data: {
       labels,
@@ -3944,23 +4025,96 @@ function renderAllChannelsDonutModal() {
       responsive: true,
       maintainAspectRatio: false,
       plugins: {
-        legend: {
-          position: 'bottom',
-          labels: {
-            boxWidth: 11,
-            padding: 8,
-            font: { family: 'Outfit', size: 11 }
-          }
-        },
+        legend: { display: false },
         tooltip: {
           callbacks: {
-            label: ctx => ` ${ctx.label}: ${formatNumber(ctx.raw)} Ospiti (${grandTotalGuests > 0 ? ((ctx.raw / grandTotalGuests) * 100).toFixed(1) : '0.0'}%)`
+            label: ctx => ` ${ctx.label}: ${formatNumber(ctx.raw)} ${_t('guests')} (${grandTotalGuests > 0 ? ((ctx.raw / grandTotalGuests) * 100).toFixed(1) : '0.0'}%)`
           }
         }
       },
       cutout: '58%'
     }
   });
+  state.charts.allChannelsDonut = donutChart;
+
+  // Render ordered scrollable list below doughnut chart
+  const tbody = document.getElementById('allChannelsOrderedListBody');
+  if (tbody) {
+    const escapeHtml = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const lang = window.getLang ? window.getLang() : 'it';
+    const totalLabel = lang === 'pt' ? 'TOTAL GERAL' : (lang === 'en' ? 'GRAND TOTAL' : 'TOTALE GENERALE');
+
+    let rowsHtml = items.map((item, i) => {
+      const pct = grandTotalGuests > 0 ? (item.value / grandTotalGuests) * 100 : 0;
+      const safeName = escapeHtml(item.label);
+      return `
+        <tr class="all-ch-row" data-idx="${i}">
+          <td class="col-rank">${i + 1}</td>
+          <td>
+            <div class="all-ch-name-cell">
+              <span class="all-ch-swatch" style="background:${bgColors[i]};"></span>
+              <span class="all-ch-name" title="${safeName}">${safeName}</span>
+            </div>
+          </td>
+          <td class="col-num all-ch-guests">${formatNumber(item.value)}</td>
+          <td class="col-pct">
+            <div class="all-ch-pct-cell">
+              <span class="all-ch-pct-val">${pct.toFixed(1)}%</span>
+              <div class="all-ch-pct-bar">
+                <div class="all-ch-pct-fill" style="width:${Math.min(100, pct).toFixed(1)}%; background:${bgColors[i]};"></div>
+              </div>
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join('');
+
+    rowsHtml += `
+      <tr class="all-ch-total-row">
+        <td class="col-rank"></td>
+        <td>${totalLabel}</td>
+        <td class="col-num">${formatNumber(grandTotalGuests)}</td>
+        <td class="col-pct">
+          <div class="all-ch-pct-cell">
+            <span class="all-ch-pct-val">100.0%</span>
+            <div class="all-ch-pct-bar" style="background:transparent;"></div>
+          </div>
+        </td>
+      </tr>
+    `;
+
+    tbody.innerHTML = rowsHtml;
+
+    tbody.onmouseover = e => {
+      const row = e.target.closest('.all-ch-row');
+      if (!row) return;
+      const idx = parseInt(row.dataset.idx, 10);
+      if (isNaN(idx) || !donutChart.getDataVisibility(idx)) return;
+      donutChart.setActiveElements([{ datasetIndex: 0, index: idx }]);
+      if (donutChart.tooltip) {
+        donutChart.tooltip.setActiveElements([{ datasetIndex: 0, index: idx }]);
+      }
+      donutChart.update('none');
+    };
+
+    tbody.onmouseleave = () => {
+      donutChart.setActiveElements([]);
+      if (donutChart.tooltip) {
+        donutChart.tooltip.setActiveElements([]);
+      }
+      donutChart.update('none');
+    };
+
+    tbody.onclick = e => {
+      const row = e.target.closest('.all-ch-row');
+      if (!row) return;
+      const idx = parseInt(row.dataset.idx, 10);
+      if (isNaN(idx)) return;
+      donutChart.toggleDataVisibility(idx);
+      donutChart.update();
+      row.classList.toggle('is-muted', !donutChart.getDataVisibility(idx));
+    };
+  }
 }
 
 // ========================================================

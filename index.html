@@ -20,7 +20,7 @@
   <link rel="stylesheet" href="lib/leaflet.css">
   
   <!-- Custom Style -->
-  <link rel="stylesheet" href="style.css?v=6.5">
+  <link rel="stylesheet" href="style.css?v=6.7">
 </head>
 <body>
   <!-- Login Overlay (Accesso Riservato Sombra Suite) -->
@@ -1714,9 +1714,22 @@
         </div>
         <button id="btnCloseAllChannelsModal" class="modal-close-btn" title="Chiudi">✕</button>
       </div>
-      <div class="modal-body" style="padding: 18px 22px;">
+      <div class="modal-body all-channels-modal-body">
         <div class="all-channels-canvas-wrap">
           <canvas id="chartAllChannelsDonut"></canvas>
+        </div>
+        <div class="all-channels-list-wrap">
+          <table class="all-channels-table">
+            <thead>
+              <tr>
+                <th class="col-rank">#</th>
+                <th>Provenienza / Canale</th>
+                <th class="col-num">Numero Ospiti</th>
+                <th class="col-pct">Quota %</th>
+              </tr>
+            </thead>
+            <tbody id="allChannelsOrderedListBody"></tbody>
+          </table>
         </div>
       </div>
       <div class="modal-footer">
@@ -1744,7 +1757,7 @@
   <script src="lib/html2canvas.min.js"></script>
   <script src="lib/jspdf.umd.min.js"></script>
   <script src="i18n.js?v=1.0"></script>
-  <script src="app.js?v=6.6"></script>
+  <script src="app.js?v=6.9"></script>
   <script src="finance.js?v=1.1"></script>
 </body>
 </html>
