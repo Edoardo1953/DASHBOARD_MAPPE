@@ -122,12 +122,27 @@ function finMatchesPeriod(monthVal) {
   return monthVal === parseInt(p, 10);
 }
 
+function ft(key, vars) {
+  return typeof window.t === 'function' ? window.t(key, vars) : key;
+}
+function fmn(m, short) {
+  if (typeof window.getMonthName === 'function') return window.getMonthName(m, short);
+  const idx = parseInt(m, 10);
+  return (short ? FIN_MONTH_SHORT[idx] : FIN_MONTH_NAMES[idx]) || '';
+}
+function ftc(name) {
+  return typeof window.translateCountry === 'function' ? window.translateCountry(name) : (name || 'Non indicato');
+}
+function ftCls(cls) {
+  return typeof window.translateCortesiaClass === 'function' ? window.translateCortesiaClass(cls) : cls;
+}
+
 function getFinPeriodLabel() {
   const p = finState.periodFilter;
-  if (p === 'ALL') return 'Gen–Dic';
-  if (p === 'YTD11') return 'YTD Gen–Nov';
-  const mn = FIN_MONTH_NAMES[parseInt(p, 10)];
-  return mn || `Mese ${p}`;
+  if (p === 'ALL') return ft('period_gen_dic');
+  if (p === 'YTD11') return ft('period_ytd_short');
+  const mn = fmn(p, false);
+  return mn || ft('month_label', { m: p });
 }
 
 function getFinFilteredRows(yearOverride) {
@@ -299,26 +314,26 @@ function renderFinFilterBars() {
   const years = ((finState.meta && finState.meta.years) || []).slice().sort((a, b) => b - a);
 
   const pillsHtml = [
-    `<button type="button" class="structure-pill ${!finState.hotelFilter ? 'active' : ''}" data-fin-hotel="">Tutte (Dati R$)</button>`,
+    `<button type="button" class="structure-pill ${!finState.hotelFilter ? 'active' : ''}" data-fin-hotel="">${ft('all_with_rev')}</button>`,
     ...hotels.map(h => {
       const hasR = Boolean(hasFinMap[h]);
-      const dotTitle = hasR ? 'Dati monetari R$ disponibili' : 'Solo dati operativi (notti/ospiti, senza R$)';
+      const dotTitle = hasR ? ft('fin.dot_yes') : ft('fin.dot_no');
       const active = finState.hotelFilter === h ? 'active' : '';
       return `<button type="button" class="structure-pill ${active}" data-fin-hotel="${h}" title="${dotTitle}">${h}<span class="fin-has-rev-dot ${hasR ? '' : 'no-rev'}"></span></button>`;
     })
   ].join('');
 
   const yearOptions = [
-    ...years.map(y => `<option value="${y}" ${String(finState.yearFilter) === String(y) ? 'selected' : ''}>Anno ${y}</option>`),
-    `<option value="ALL" ${finState.yearFilter === 'ALL' ? 'selected' : ''}>Tutti gli Anni</option>`
+    ...years.map(y => `<option value="${y}" ${String(finState.yearFilter) === String(y) ? 'selected' : ''}>${ft('year_prefix', { year: y })}</option>`),
+    `<option value="ALL" ${finState.yearFilter === 'ALL' ? 'selected' : ''}>${ft('all_years')}</option>`
   ].join('');
 
   const periodOptions = [
-    `<option value="ALL" ${finState.periodFilter === 'ALL' ? 'selected' : ''}>Tutto l'Anno (Gen–Dic)</option>`,
-    `<option value="YTD11" ${finState.periodFilter === 'YTD11' ? 'selected' : ''}>YTD Gen–Nov (come PDF)</option>`,
+    `<option value="ALL" ${finState.periodFilter === 'ALL' ? 'selected' : ''}>${ft('period_full_year')}</option>`,
+    `<option value="YTD11" ${finState.periodFilter === 'YTD11' ? 'selected' : ''}>${ft('period_ytd11')}</option>`,
     ...Array.from({ length: 12 }, (_, idx) => {
       const m = idx + 1;
-      return `<option value="${m}" ${String(finState.periodFilter) === String(m) ? 'selected' : ''}>${FIN_MONTH_NAMES[m]}</option>`;
+      return `<option value="${m}" ${String(finState.periodFilter) === String(m) ? 'selected' : ''}>${fmn(m, false)}</option>`;
     })
   ].join('');
 
@@ -327,7 +342,7 @@ function renderFinFilterBars() {
       <div class="clienti-filter-left">
         <span class="clienti-filter-label">
           <i class="ph ph-buildings" style="font-size:1rem;"></i>
-          Struttura:
+          ${ft('structure_label')}
         </span>
         <div class="structure-pills-wrap">${pillsHtml}</div>
       </div>
@@ -380,10 +395,10 @@ function updateFinNoDataBanner(bannerId) {
 
   if (h && !hasFinMap[h]) {
     el.style.display = 'flex';
-    el.innerHTML = `<i class="ph ph-info" style="font-size:1.25rem; flex-shrink:0;"></i><div><strong>${h}</strong>: il file <code>Dados Hotel.xlsx</code> attuale non contiene colonne monetarie (R$). I ricavi, ADR e Cortesie R$ 0 sono indicati come <strong>N/D</strong>, mentre notti, prenotazioni, ospiti, LOS, categorie e unità sono mostrati regolarmente.</div>`;
+    el.innerHTML = `<i class="ph ph-info" style="font-size:1.25rem; flex-shrink:0;"></i><div>${ft('fin.banner_single_no_rev', { hotel: h })}</div>`;
   } else if (!h && missingHotels.length > 0) {
     el.style.display = 'flex';
-    el.innerHTML = `<i class="ph ph-info" style="font-size:1.25rem; flex-shrink:0;"></i><div><strong>Nota dati monetari R$:</strong> i ricavi R$, ADR e Cortesie R$ 0 del gruppo provengono da <strong>SOMBRA FLORESTA</strong> e <strong>SOMBRA RESORT</strong> (pallino verde). <strong>${missingHotels.join(' e ')}</strong> non hanno ancora colonne R$ in <code>Dados Hotel.xlsx</code> e contribuiscono solo ai volumi operativi (notti/prenotazioni/ospiti).</div>`;
+    el.innerHTML = `<i class="ph ph-info" style="font-size:1.25rem; flex-shrink:0;"></i><div>${ft('fin.banner_group_partial', { missing: missingHotels.join(' / ') })}</div>`;
   } else {
     el.style.display = 'none';
   }
@@ -430,7 +445,7 @@ function renderFinSintesiView() {
   const elRevSub = document.getElementById('finKpiRevenueSub');
   if (elRev) elRev.textContent = hasR ? formatBRL(currAgg.rev) : 'N/D';
   if (elRevSub) {
-    if (!hasR) elRevSub.textContent = 'Colonne R$ assenti in Excel';
+    if (!hasR) elRevSub.textContent = ft('fin.no_rev_excel');
     else if (hasYoY) elRevSub.innerHTML = `${formatYoY(currAgg.rev, prevAgg.rev)} vs ${prevYear} (${formatBRL(prevAgg.rev)})`;
     else elRevSub.textContent = `${getFinPeriodLabel()} · ${finState.yearFilter === 'ALL' ? '2025–2026' : finState.yearFilter}`;
   }
@@ -440,9 +455,9 @@ function renderFinSintesiView() {
   const elNtSub = document.getElementById('finKpiPaidNightsSub');
   if (elNt) elNt.textContent = hasR ? finFmtInt(currAgg.paidNights) : finFmtInt(currAgg.totalNights);
   if (elNtSub) {
-    if (!hasR) elNtSub.textContent = `Notti totali (${finFmtInt(currAgg.totalBookings)} prenot.)`;
+    if (!hasR) elNtSub.textContent = ft('fin.total_nights_sub', { n: finFmtInt(currAgg.totalBookings) });
     else if (hasYoY) elNtSub.innerHTML = `${formatYoY(currAgg.paidNights, prevAgg.paidNights)} vs ${prevYear} · ${finFmtInt(currAgg.paidBookings)} prenot.`;
-    else elNtSub.textContent = `${finFmtInt(currAgg.paidBookings)} prenotazioni paganti`;
+    else elNtSub.textContent = ft('fin.paid_bookings_sub', { n: finFmtInt(currAgg.paidBookings) });
   }
 
   // KPI 3: ADR
@@ -450,40 +465,40 @@ function renderFinSintesiView() {
   const elAdrSub = document.getElementById('finKpiAdrSub');
   if (elAdr) elAdr.textContent = (hasR && currAgg.adr !== null) ? formatBRL(currAgg.adr, 0) : 'N/D';
   if (elAdrSub) {
-    if (!hasR) elAdrSub.textContent = 'Richiede ricavi R$';
+    if (!hasR) elAdrSub.textContent = ft('fin.req_rev');
     else if (hasYoY) elAdrSub.innerHTML = `${formatYoY(currAgg.adr, prevAgg.adr)} vs ${prevYear} (${formatBRL(prevAgg.adr, 0)})`;
-    else elAdrSub.textContent = 'Escluse Cortesie R$ 0';
+    else elAdrSub.textContent = ft('fin.excl_cortesia');
   }
 
   // KPI 4: LOS & Pax/Camera
   const elLos = document.getElementById('finKpiLos');
   const elLosSub = document.getElementById('finKpiLosSub');
-  if (elLos) elLos.textContent = currAgg.los !== null ? `${finFmtDec(currAgg.los, 2)} notti` : '-';
-  if (elLosSub) elLosSub.textContent = currAgg.paxPerRoom !== null ? `${finFmtDec(currAgg.paxPerRoom, 2)} pax / camera` : '-';
+  if (elLos) elLos.textContent = currAgg.los !== null ? `${finFmtDec(currAgg.los, 2)} ${ft('fin.nights_unit')}` : '-';
+  if (elLosSub) elLosSub.textContent = currAgg.paxPerRoom !== null ? ft('fin.pax_per_room', { n: finFmtDec(currAgg.paxPerRoom, 2) }) : '-';
 
   // KPI 5: Consumo / Extra (se > 0, altrimenti Ospiti Paganti)
   const elConsLbl = document.getElementById('finKpiConsumoLabel');
   const elCons = document.getElementById('finKpiConsumo');
   const elConsSub = document.getElementById('finKpiConsumoSub');
   if (currAgg.consumo > 0) {
-    if (elConsLbl) elConsLbl.textContent = 'Consumo Extra (Resort)';
+    if (elConsLbl) elConsLbl.textContent = ft('fin.consumo_label');
     if (elCons) elCons.textContent = formatBRL(currAgg.consumo);
-    if (elConsSub) elConsSub.textContent = hasYoY && prevAgg.consumo > 0 ? `vs ${formatBRL(prevAgg.consumo)} (${finYoYText(currAgg.consumo, prevAgg.consumo)})` : 'Consumi registrati nel file Excel';
+    if (elConsSub) elConsSub.textContent = hasYoY && prevAgg.consumo > 0 ? `vs ${formatBRL(prevAgg.consumo)} (${finYoYText(currAgg.consumo, prevAgg.consumo)})` : ft('fin.consumo_sub');
   } else {
-    if (elConsLbl) elConsLbl.textContent = 'Ospiti (Pax)';
+    if (elConsLbl) elConsLbl.textContent = ft('fin.pax_label');
     if (elCons) elCons.textContent = finFmtInt(hasR ? currAgg.paidPax : currAgg.totalPax);
-    if (elConsSub) elConsSub.textContent = hasR ? `${finFmtInt(currAgg.totalPax)} totali incl. cortesie` : 'Ospiti registrati nel periodo';
+    if (elConsSub) elConsSub.textContent = hasR ? ft('fin.pax_total_sub', { n: finFmtInt(currAgg.totalPax) }) : ft('fin.pax_period_sub');
   }
 
   // KPI 6: Cortesie R$ 0,00
   const elCort = document.getElementById('finKpiCortesia');
   const elCortSub = document.getElementById('finKpiCortesiaSub');
-  if (elCort) elCort.textContent = hasR ? `${finFmtInt(currAgg.cortBookings)} sogg.` : 'N/D';
+  if (elCort) elCort.textContent = hasR ? `${finFmtInt(currAgg.cortBookings)} ${ft('fin.stays_unit')}` : 'N/D';
   if (elCortSub) {
-    if (!hasR) elCortSub.textContent = 'Richiede colonna diaria R$';
+    if (!hasR) elCortSub.textContent = ft('fin.req_diaria');
     else {
       const cShare = currAgg.totalNights > 0 ? ((currAgg.cortNights / currAgg.totalNights) * 100).toFixed(1) : '0.0';
-      elCortSub.textContent = `${finFmtInt(currAgg.cortNights)} notti (${cShare}% del tot.)`;
+      elCortSub.textContent = ft('fin.cort_nights_share', { n: finFmtInt(currAgg.cortNights), pct: cShare });
     }
   }
 
@@ -502,8 +517,8 @@ function renderFinSintesiView() {
 
   const monthlyStats = monthsToShow.map(m => ({
     m,
-    name: FIN_MONTH_NAMES[m],
-    short: FIN_MONTH_SHORT[m],
+    name: fmn(m, false),
+    short: fmn(m, true),
     curr: finAggregateBucket(currByM[m]),
     prev: prevYear ? finAggregateBucket(prevByM[m]) : null
   }));
@@ -732,9 +747,9 @@ function renderFinCanaliCatView() {
   // Group by macro-channel and operator
   const macroOrder = ['OTA', 'DIRECT', 'AGENZIE'];
   const macroLabels = {
-    OTA: 'TOTALE OTA',
-    DIRECT: 'TOTALE DIRECT',
-    AGENZIE: 'TOTALE AGENZIE & T.O.'
+    OTA: ft('fin.macro_ota'),
+    DIRECT: ft('fin.macro_direct'),
+    AGENZIE: ft('fin.macro_agenzie')
   };
   const currByMacro = { OTA: [], DIRECT: [], AGENZIE: [] };
   const prevByMacro = { OTA: [], DIRECT: [], AGENZIE: [] };
@@ -976,11 +991,11 @@ function renderFinCanaliCatView() {
     finState.charts.macroMonthly = new Chart(ctxMacro, {
       type: 'bar',
       data: {
-        labels: months.map(m => FIN_MONTH_SHORT[m]),
+        labels: months.map(m => fmn(m, true)),
         datasets: [
           { label: 'OTA', data: months.map(m => Math.round(byMM[m].OTA)), backgroundColor: '#2563eb' },
           { label: 'Direct', data: months.map(m => Math.round(byMM[m].DIRECT)), backgroundColor: '#10b981' },
-          { label: 'Agenzie & T.O.', data: months.map(m => Math.round(byMM[m].AGENZIE)), backgroundColor: '#8b5cf6' }
+          { label: ft('fin.agencies_to'), data: months.map(m => Math.round(byMM[m].AGENZIE)), backgroundColor: '#8b5cf6' }
         ]
       },
       options: {
@@ -1295,7 +1310,7 @@ function renderFinGeografiaView() {
       const pctTot = totalMetric > 0 ? ((nVal / totalMetric) * 100).toFixed(1) : '0.0';
       return `
         <tr>
-          <td><strong>${ne.pa}</strong></td>
+          <td><strong>${ftc(ne.pa)}</strong></td>
           <td class="num"><strong>${hasR ? formatBRL(ne.agg.rev) : 'N/D'}</strong></td>
           <td class="num">${pctTot}%</td>
           <td class="num">${(hasYoY && ne.pAgg && ne.pAgg.hasRev) ? formatYoY(ne.agg.rev, ne.pAgg.rev) : '<span class="yoy-badge yoy-neutral">—</span>'}</td>
@@ -1405,9 +1420,9 @@ function renderFinCortesieView() {
     finState.charts.cortesieMonthly = new Chart(ctxCM, {
       type: 'bar',
       data: {
-        labels: months.map(m => FIN_MONTH_SHORT[m]),
+        labels: months.map(m => fmn(m, true)),
         datasets: [{
-          label: 'Notti Cortesia (R$ 0)',
+          label: ft('fin.cort_nights_label'),
           data: months.map(m => byM[m]),
           backgroundColor: '#d97706',
           borderRadius: 5
@@ -1436,7 +1451,7 @@ function renderFinCortesieView() {
     finState.charts.cortesieClass = new Chart(ctxCC, {
       type: 'doughnut',
       data: {
-        labels: clsEntries.map(([k]) => k),
+        labels: clsEntries.map(([k]) => ftCls(k)),
         datasets: [{
           data: clsEntries.map(([, v]) => v),
           backgroundColor: ['#2563eb', '#f59e0b', '#10b981', '#8b5cf6'],
@@ -1449,7 +1464,7 @@ function renderFinCortesieView() {
         maintainAspectRatio: false,
         plugins: {
           legend: { position: 'bottom', labels: { boxWidth: 12, font: { family: 'Outfit', size: 12 } } },
-          tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${finFmtInt(ctx.raw)} notti` } }
+          tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${finFmtInt(ctx.raw)} ${ft('fin.nights_unit')}` } }
         },
         cutout: '60%'
       }
@@ -1485,7 +1500,7 @@ function renderFinCortesieTableRows(list) {
         <td><strong>${c.h}</strong></td>
         <td>${c.cat}</td>
         <td>${c.uh}</td>
-        <td><span class="fin-cls-badge ${clsBadge}">${c.cls}</span></td>
+        <td><span class="fin-cls-badge ${clsBadge}">${ftCls(c.cls)}</span></td>
         <td class="fin-sub-text">${c.ch}</td>
         <td class="num">${finFmtInt(c.px)}</td>
         <td class="num"><strong>${finFmtInt(c.nt)}</strong></td>
