@@ -275,7 +275,9 @@
       'gh.no_token_hint': 'Configura il Token GitHub in "Gestione Password" per propagare online a tutti gli utenti.',
       'gh.mode_local': 'Server Locale · Auto-Push Git attivo',
       'gh.mode_token': 'GitHub Pages · Token API configurato',
-      'gh.mode_none': 'Solo Locale · Inserisci Token GitHub per sincronizzare online'
+      'gh.mode_none': 'Solo Locale · Inserisci Token GitHub per sincronizzare online',
+      'nav.map_filters_open': 'Filtri Mappa',
+      'nav.map_filters_close': 'Chiudi Filtri'
     },
     pt: {
       'title.mappa': 'Mapas Geográficos · Origem dos Clientes',
@@ -460,7 +462,9 @@
       'gh.no_token_hint': 'Configure o Token GitHub em "Gestão de Senhas" para propagar online para todos os usuários.',
       'gh.mode_local': 'Servidor Local · Auto-Push Git ativo',
       'gh.mode_token': 'GitHub Pages · Token API configurado',
-      'gh.mode_none': 'Apenas Local · Insira o Token GitHub para sincronizar online'
+      'gh.mode_none': 'Apenas Local · Insira o Token GitHub para sincronizar online',
+      'nav.map_filters_open': 'Filtros do Mapa',
+      'nav.map_filters_close': 'Fechar Filtros'
     },
     en: {
       'title.mappa': 'Geographic Maps · Guest Origin',
@@ -645,7 +649,9 @@
       'gh.no_token_hint': 'Configure a GitHub Token in "Password Management" to propagate online to all users.',
       'gh.mode_local': 'Local Server · Git Auto-Push active',
       'gh.mode_token': 'GitHub Pages · API Token configured',
-      'gh.mode_none': 'Local Only · Add GitHub Token to sync online'
+      'gh.mode_none': 'Local Only · Add GitHub Token to sync online',
+      'nav.map_filters_open': 'Map Filters',
+      'nav.map_filters_close': 'Hide Filters'
     }
   };
 
@@ -676,6 +682,7 @@
     'Cambia Password': { pt: 'Alterar Senha', en: 'Change Password' },
     'Logout': { pt: 'Sair', en: 'Log Out' },
     'Riduci Menu': { pt: 'Recolher Menu', en: 'Hide Menu' },
+    'Filtri Mappa': { pt: 'Filtros do Mapa', en: 'Map Filters' },
     'Connesso': { pt: 'Conectado', en: 'Connected' },
     // Top bar & Map controls
     'Canali Prenotazione': { pt: 'Canais de Reserva', en: 'Booking Channels' },

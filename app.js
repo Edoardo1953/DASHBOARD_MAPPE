@@ -3781,7 +3781,48 @@ function syncSharedFiltersUI() {
       geoChip.style.display = 'none';
     }
   }
+
+  updateMobileMapFilterSummary();
 }
+
+function updateMobileMapFilterSummary() {
+  const txtEl = document.getElementById('mobileMapFilterText');
+  if (!txtEl) return;
+  const hotelLabel = state.hotelFilter || _t('all_structures_short');
+  let periodLabel = _t('all_years');
+  if (state.yearFilter && state.monthFilter) {
+    const mName = typeof window.getMonthName === 'function' ? window.getMonthName(state.monthFilter, true) : state.monthFilter;
+    periodLabel = `${mName} ${state.yearFilter}`;
+  } else if (state.yearFilter) {
+    periodLabel = _t('year_prefix', { year: state.yearFilter });
+  } else if (state.monthFilter) {
+    periodLabel = typeof window.getMonthName === 'function' ? window.getMonthName(state.monthFilter, false) : state.monthFilter;
+  }
+  txtEl.textContent = `${hotelLabel} · ${periodLabel}`;
+
+  const btnTxt = document.getElementById('btnToggleMobileMapFiltersText');
+  const panel = document.getElementById('mapControlsPanel');
+  if (btnTxt && panel) {
+    const isOpen = panel.classList.contains('mobile-filters-open');
+    btnTxt.textContent = _t(isOpen ? 'nav.map_filters_close' : 'nav.map_filters_open');
+  }
+}
+
+window.toggleMobileMapFilters = function() {
+  const panel = document.getElementById('mapControlsPanel');
+  const btn = document.getElementById('btnToggleMobileMapFilters');
+  const btnTxt = document.getElementById('btnToggleMobileMapFiltersText');
+  if (!panel) return;
+  const isOpen = panel.classList.toggle('mobile-filters-open');
+  if (btn) {
+    btn.classList.toggle('active', isOpen);
+    btn.setAttribute('aria-expanded', String(isOpen));
+  }
+  if (btnTxt) {
+    btnTxt.textContent = _t(isOpen ? 'nav.map_filters_close' : 'nav.map_filters_open');
+  }
+  triggerLayoutReflow();
+};
 
 // Main Render Function
 function renderAll() {

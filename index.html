@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Hotel Analytics · Suite Mappe & Presenze</title>
   
   <!-- Fonts (Outfit) -->
@@ -20,7 +20,7 @@
   <link rel="stylesheet" href="lib/leaflet.css">
   
   <!-- Custom Style -->
-  <link rel="stylesheet" href="style.css?v=7.0">
+  <link rel="stylesheet" href="style.css?v=7.2">
 </head>
 <body>
   <!-- Login Overlay (Accesso Riservato Sombra Suite) -->
@@ -294,6 +294,19 @@
       <!-- ======================================================== -->
       <section class="view-section active" id="view-mappa">
         <div class="map-view-layout">
+          <!-- Mobile Map Filter Bar (visibile solo su Mobile/Tablet <= 900px) -->
+          <div class="mobile-map-filter-bar" id="mobileMapFilterBar">
+            <div class="mobile-filter-summary" id="mobileMapFilterSummary">
+              <i class="ph ph-funnel"></i>
+              <span id="mobileMapFilterText">Gruppo Sombra · Tutti gli Anni</span>
+            </div>
+            <button type="button" id="btnToggleMobileMapFilters" class="btn-mobile-filters" onclick="toggleMobileMapFilters()" aria-expanded="false">
+              <i class="ph ph-sliders-horizontal"></i>
+              <span id="btnToggleMobileMapFiltersText">Filtri Mappa</span>
+              <i class="ph ph-caret-down mobile-filter-caret"></i>
+            </button>
+          </div>
+
           <!-- Sidebar Controls on the Map page -->
           <aside class="map-controls-panel" id="mapControlsPanel">
             
@@ -1960,8 +1973,8 @@
   <script src="lib/xlsx.full.min.js"></script>
   <script src="lib/html2canvas.min.js"></script>
   <script src="lib/jspdf.umd.min.js"></script>
-  <script src="i18n.js?v=1.5"></script>
-  <script src="app.js?v=7.3"></script>
+  <script src="i18n.js?v=1.6"></script>
+  <script src="app.js?v=7.4"></script>
   <script src="finance.js?v=1.3"></script>
 </body>
 </html>
