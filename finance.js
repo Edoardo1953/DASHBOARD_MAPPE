@@ -1364,10 +1364,15 @@ function renderFinCortesieView() {
   const cList = getFinFilteredCortesie();
   const allAgg = finAggregateBucket(getFinFilteredRows());
 
-  const totalStays = cList.length;
+  const uniqueStayKey = c => `${c.h}|${c.uh}|${c.ci}|${c.co}`;
+  const countUniqueStays = list => new Set(list.map(uniqueStayKey)).size;
+
+  const totalStays = countUniqueStays(cList);
   const totalNights = cList.reduce((acc, c) => acc + c.nt, 0);
   const internalList = cList.filter(c => c.cls === 'Cortesia / Proprietà / Uso Interno');
   const otherList = cList.filter(c => c.cls !== 'Cortesia / Proprietà / Uso Interno');
+  const internalStays = countUniqueStays(internalList);
+  const otherStays = countUniqueStays(otherList);
   const internalNights = internalList.reduce((acc, c) => acc + c.nt, 0);
   const otherNights = otherList.reduce((acc, c) => acc + c.nt, 0);
 
@@ -1384,12 +1389,12 @@ function renderFinCortesieView() {
 
   const elIn = document.getElementById('finCortKpiInternal');
   const elInSub = document.getElementById('finCortKpiInternalSub');
-  if (elIn) elIn.textContent = `${finFmtInt(internalList.length)} sogg.`;
+  if (elIn) elIn.textContent = `${finFmtInt(internalStays)} sogg.`;
   if (elInSub) elInSub.textContent = `${finFmtInt(internalNights)} notti`;
 
   const elOt = document.getElementById('finCortKpiOther');
   const elOtSub = document.getElementById('finCortKpiOtherSub');
-  if (elOt) elOt.textContent = `${finFmtInt(otherList.length)} sogg.`;
+  if (elOt) elOt.textContent = `${finFmtInt(otherStays)} sogg.`;
   if (elOtSub) elOtSub.textContent = `${finFmtInt(otherNights)} notti`;
 
   finState.lastExports.cortesie = cList.map(c => ({
@@ -1401,7 +1406,8 @@ function renderFinCortesieView() {
     Classificazione: c.cls,
     'Operatore / Canale': c.ch,
     Pax: c.px,
-    Notti: c.nt
+    'Notti Competenza': c.nt,
+    'Notti Totali': c.tot_nt || c.nt
   }));
 
   renderFinCortesieTableRows(cList);
@@ -1493,6 +1499,9 @@ function renderFinCortesieTableRows(list) {
 
   tbody.innerHTML = filtered.map(c => {
     const clsBadge = c.cls.includes('Staff') ? 'staff' : (c.cls.includes('Fam Trip') ? 'famtrip' : 'internal');
+    const nightsCell = (c.tot_nt && c.tot_nt > c.nt)
+      ? `<strong>${finFmtInt(c.nt)}</strong> <span style="font-size:0.72rem; color:#64748b;" title="Competenza periodo su ${finFmtInt(c.tot_nt)} notti totali">(${finFmtInt(c.nt)}/${finFmtInt(c.tot_nt)})</span>`
+      : `<strong>${finFmtInt(c.nt)}</strong>`;
     return `
       <tr>
         <td>${finFmtDateIT(c.ci)}</td>
@@ -1503,7 +1512,7 @@ function renderFinCortesieTableRows(list) {
         <td><span class="fin-cls-badge ${clsBadge}">${ftCls(c.cls)}</span></td>
         <td class="fin-sub-text">${c.ch}</td>
         <td class="num">${finFmtInt(c.px)}</td>
-        <td class="num"><strong>${finFmtInt(c.nt)}</strong></td>
+        <td class="num">${nightsCell}</td>
       </tr>
     `;
   }).join('');

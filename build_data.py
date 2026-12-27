@@ -705,6 +705,49 @@ def parse_date(val):
     return None
 
 
+def split_nights_by_competenza(dt_in, notti):
+    """
+    Splits a stay starting at dt_in with `notti` nights into ordered
+    (year, month, slice_nights) tuples on an accrual basis (per competenza).
+    Example: dt_in=2025-12-30, notti=4 -> [(2025, 12, 2), (2026, 1, 2)].
+    """
+    total = max(1, int(notti or 1))
+    counts = {}
+    order = []
+    for k in range(total):
+        d = dt_in + datetime.timedelta(days=k)
+        ym = (d.year, d.month)
+        if ym not in counts:
+            counts[ym] = 0
+            order.append(ym)
+        counts[ym] += 1
+    return [(y, m, counts[(y, m)]) for (y, m) in order]
+
+
+def split_amount_by_slices(total_amount, slices, total_nights):
+    """
+    Pro-rates a monetary amount across competenza slices by slice_nights / total_nights,
+    reconciling rounding remainders on the final slice so the sum matches total_amount
+    to the exact cent.
+    """
+    if total_amount is None:
+        return [None] * len(slices)
+    if len(slices) == 1:
+        return [round(float(total_amount), 2)]
+    denom = float(sum(s[2] for s in slices) or total_nights or 1)
+    total_rounded = round(float(total_amount), 2)
+    out = []
+    remaining = total_rounded
+    for idx, (_, _, s_nt) in enumerate(slices):
+        if idx == len(slices) - 1:
+            out.append(round(remaining, 2))
+        else:
+            share = round(total_rounded * (s_nt / denom), 2)
+            out.append(share)
+            remaining = round(remaining - share, 2)
+    return out
+
+
 def safe_int(val, default=0):
     if val is None or val == "":
         return default
@@ -1021,41 +1064,52 @@ def build_all(write_files=True):
         op = canonicalize_fin_operator(raw_ch)
         tarifa = normalize_space(row.get("Tarifa"))
 
-        origin_rec = {
-            "ANNO": anno,
-            "MESE": mese,
-            "HOTEL": hotel,
-            "PAESE": paese,
-            "REGIONE": regione,
-            "CITTA": citta,
-            "CANALI PRENOTAZIONE": canale,
-            "CLIENTI": clienti,
-            "PRENOTAZIONI": 1,
-            "NOTTI": notti,
-        }
-        fin_rec = {
-            "h": hotel,
-            "y": anno,
-            "m": mese,
-            "cat": cat_label,
-            "uh": uh_label,
-            "pa": paese or "Non indicato",
-            "reg": regione or "Non indicato",
-            "cit": citta or "Non indicata",
-            "mc": mc,
-            "ch": op,
-            "px": clienti,
-            "nt": notti,
-            "pr": 1,
-            "rv": rv,
-            "cs": cs,
-            "ct": is_cortesia,
-            "_ci": dt_in.isoformat(),
-            "_co": dt_out.isoformat() if dt_out else "",
-            "_cls": classify_cortesia(row.get("Hóspede"), raw_ch, tarifa) if is_cortesia else "",
-            "_tar": tarifa,
-        }
-        return origin_rec, fin_rec
+        slices = split_nights_by_competenza(dt_in, notti)
+        rv_slices = split_amount_by_slices(rv, slices, notti)
+        cs_slices = split_amount_by_slices(cs, slices, notti)
+        cort_cls = classify_cortesia(row.get("Hóspede"), raw_ch, tarifa) if is_cortesia else ""
+
+        origin_recs = []
+        fin_recs = []
+        for idx, (s_year, s_month, s_nt) in enumerate(slices):
+            is_first = (idx == 0)
+            origin_recs.append({
+                "ANNO": s_year,
+                "MESE": s_month,
+                "HOTEL": hotel,
+                "PAESE": paese,
+                "REGIONE": regione,
+                "CITTA": citta,
+                "CANALI PRENOTAZIONE": canale,
+                "CLIENTI": clienti if is_first else 0,
+                "PRENOTAZIONI": 1 if is_first else 0,
+                "NOTTI": s_nt,
+            })
+            fin_recs.append({
+                "h": hotel,
+                "y": s_year,
+                "m": s_month,
+                "cat": cat_label,
+                "uh": uh_label,
+                "pa": paese or "Non indicato",
+                "reg": regione or "Non indicato",
+                "cit": citta or "Non indicata",
+                "mc": mc,
+                "ch": op,
+                "px": clienti if is_first else 0,
+                "nt": s_nt,
+                "pr": 1 if is_first else 0,
+                "rv": rv_slices[idx],
+                "cs": cs_slices[idx],
+                "ct": is_cortesia,
+                "_ci": dt_in.isoformat(),
+                "_co": dt_out.isoformat() if dt_out else "",
+                "_cls": cort_cls,
+                "_tar": tarifa,
+                "_tot_nt": notti,
+                "_px_stay": clienti,
+            })
+        return origin_recs, fin_recs
 
     normalized = []
     fin_normalized = []
@@ -1063,17 +1117,17 @@ def build_all(write_files=True):
 
     # 1. Process Hotel + Villas
     for row in hotel_raw:
-        rec, frec = normalize_hotel_resort_row(row, "SOMBRA HOTEL", is_resort=False)
-        if rec:
-            normalized.append(rec)
-            fin_normalized.append(frec)
+        recs, frecs = normalize_hotel_resort_row(row, "SOMBRA HOTEL", is_resort=False)
+        if recs:
+            normalized.extend(recs)
+            fin_normalized.extend(frecs)
 
     # 2. Process Resort
     for row in resort_raw:
-        rec, frec = normalize_hotel_resort_row(row, "SOMBRA RESORT", is_resort=True)
-        if rec:
-            normalized.append(rec)
-            fin_normalized.append(frec)
+        recs, frecs = normalize_hotel_resort_row(row, "SOMBRA RESORT", is_resort=True)
+        if recs:
+            normalized.extend(recs)
+            fin_normalized.extend(frecs)
 
     # 3. Process Floresta I + II with deduplication
     seen_floresta = set()
@@ -1128,40 +1182,51 @@ def build_all(write_files=True):
         uh_label = apt or "N/D"
         tarifa = normalize_space(row.get("Tarifário"))
 
-        normalized.append({
-            "ANNO": dt_in.year,
-            "MESE": dt_in.month,
-            "HOTEL": "SOMBRA FLORESTA",
-            "PAESE": paese,
-            "REGIONE": regione,
-            "CITTA": citta,
-            "CANALI PRENOTAZIONE": canonicalize_channel(agency),
-            "CLIENTI": clienti,
-            "PRENOTAZIONI": 1,
-            "NOTTI": notti,
-        })
-        fin_normalized.append({
-            "h": "SOMBRA FLORESTA",
-            "y": dt_in.year,
-            "m": dt_in.month,
-            "cat": cat_label,
-            "uh": uh_label,
-            "pa": paese or "Non indicato",
-            "reg": regione or "Non indicato",
-            "cit": citta or "Non indicata",
-            "mc": classify_macro_channel(agency),
-            "ch": canonicalize_fin_operator(agency),
-            "px": clienti,
-            "nt": notti,
-            "pr": 1,
-            "rv": rv,
-            "cs": 0.0,
-            "ct": is_cortesia,
-            "_ci": dt_in.isoformat(),
-            "_co": dt_out.isoformat() if dt_out else "",
-            "_cls": classify_cortesia(ospiti, agency, tarifa) if is_cortesia else "",
-            "_tar": tarifa,
-        })
+        slices = split_nights_by_competenza(dt_in, notti)
+        rv_slices = split_amount_by_slices(rv, slices, notti)
+        fl_channel = canonicalize_channel(agency)
+        fl_mc = classify_macro_channel(agency)
+        fl_op = canonicalize_fin_operator(agency)
+        fl_cort_cls = classify_cortesia(ospiti, agency, tarifa) if is_cortesia else ""
+
+        for idx, (s_year, s_month, s_nt) in enumerate(slices):
+            is_first = (idx == 0)
+            normalized.append({
+                "ANNO": s_year,
+                "MESE": s_month,
+                "HOTEL": "SOMBRA FLORESTA",
+                "PAESE": paese,
+                "REGIONE": regione,
+                "CITTA": citta,
+                "CANALI PRENOTAZIONE": fl_channel,
+                "CLIENTI": clienti if is_first else 0,
+                "PRENOTAZIONI": 1 if is_first else 0,
+                "NOTTI": s_nt,
+            })
+            fin_normalized.append({
+                "h": "SOMBRA FLORESTA",
+                "y": s_year,
+                "m": s_month,
+                "cat": cat_label,
+                "uh": uh_label,
+                "pa": paese or "Non indicato",
+                "reg": regione or "Non indicato",
+                "cit": citta or "Non indicata",
+                "mc": fl_mc,
+                "ch": fl_op,
+                "px": clienti if is_first else 0,
+                "nt": s_nt,
+                "pr": 1 if is_first else 0,
+                "rv": rv_slices[idx],
+                "cs": 0.0,
+                "ct": is_cortesia,
+                "_ci": dt_in.isoformat(),
+                "_co": dt_out.isoformat() if dt_out else "",
+                "_cls": fl_cort_cls,
+                "_tar": tarifa,
+                "_tot_nt": notti,
+                "_px_stay": clienti,
+            })
 
     # 4. Aggregate strictly without PII
     agg = {}
@@ -1249,8 +1314,10 @@ def build_all(write_files=True):
                 "uh": fr["uh"],
                 "cls": fr["_cls"],
                 "ch": fr["ch"],
-                "px": fr["px"],
+                "px": fr["_px_stay"],
                 "nt": fr["nt"],
+                "tot_nt": fr["_tot_nt"],
+                "pr": fr["pr"],
                 "tar": fr["_tar"],
             })
 
@@ -1274,17 +1341,19 @@ def build_all(write_files=True):
         units_count_dict.setdefault(h, {})[cat] = len(uhs)
 
     fin_years = sorted({fr["y"] for fr in fin_normalized})
+    unique_cortesie_count = len({(c["h"], c["uh"], c["ci"], c["co"]) for c in cortesie_list})
     fin_payload = {
         "success": True,
         "meta": {
             "last_modified": now_str,
+            "attribution_mode": "competenza",
             "hotels": hotels_found,
             "years": fin_years,
             "has_financials_by_hotel": has_fin_by_hotel,
             "brazil_uf_meta": {k: {"uf": v[0], "macro": v[1]} for k, v in BRAZIL_UF_META.items()},
             "units_count_by_hotel_cat": units_count_dict,
             "row_count": len(fin_rows),
-            "cortesie_count": len(cortesie_list),
+            "cortesie_count": unique_cortesie_count,
         },
         "fields": ["h", "y", "m", "cat", "uh", "pa", "reg", "cit", "mc", "ch", "px", "nt", "pr", "rv", "cs", "ct"],
         "rows": fin_rows,
@@ -1296,6 +1365,7 @@ def build_all(write_files=True):
         "filename": "Mappe.xlsx (da Uploads)",
         "filepath": OUTPUT_XLSX,
         "last_modified": now_str,
+        "attribution_mode": "competenza",
         "sheets": [SHEET_MAIN, SHEET_SUMMARY, SHEET_FIN_SUMMARY],
         "current_sheet": SHEET_MAIN,
         "detected_columns": {
@@ -1406,7 +1476,7 @@ def build_all(write_files=True):
 
         # Sheet 3: Riepilogo Finanziario
         ws_fin = wb.create_sheet(title=SHEET_FIN_SUMMARY)
-        ws_fin.append(["RIEPILOGO FINANZIARIO PER STRUTTURA E ANNO (CORTESIA = R$ 0,00)"])
+        ws_fin.append(["RIEPILOGO FINANZIARIO PER STRUTTURA E ANNO · CRITERIO DI COMPETENZA (CORTESIA = R$ 0,00)"])
         ws_fin.cell(1, 1).font = Font(bold=True, size=13, color="083361")
         fin_hdrs = ["HOTEL", "ANNO", "DATI R$", "RICAVI CAMERE (R$)", "NOTTI PAGANTI", "ADR PAGANTI (R$)", "CONSUMO (R$)", "SOGG. CORTESIA", "NOTTI CORTESIA", "NOTTI TOTALI"]
         ws_fin.append(fin_hdrs)
@@ -1420,7 +1490,7 @@ def build_all(write_files=True):
         for fr in fin_normalized:
             hy = (fr["h"], fr["y"])
             if fr["ct"] == 1:
-                fin_hy[hy][3] += 1
+                fin_hy[hy][3] += fr["pr"]
                 fin_hy[hy][4] += fr["nt"]
             else:
                 if fr["rv"] is not None:
@@ -1450,7 +1520,7 @@ def build_all(write_files=True):
 
     stats = {
         "floresta_duplicates_removed": floresta_dupes,
-        "total_raw_deduplicated": len(normalized),
+        "total_raw_deduplicated": sum(r["PRENOTAZIONI"] for r in records),
         "total_aggregated_rows": len(records),
         "unmapped_floresta_cities": dict(unmapped_floresta_cities),
         "by_hotel": {
@@ -1473,10 +1543,10 @@ def build_all(write_files=True):
         "no_country_clienti": sum(r["CLIENTI"] for r in records if not r["PAESE"]),
         "total_clienti": sum(r["CLIENTI"] for r in records),
         "fin_rows": len(fin_rows),
-        "cortesie_count": len(cortesie_list),
+        "cortesie_count": unique_cortesie_count,
         "cortesie_by_hotel_year": {
             f"{h}_{y}": {
-                "stays": sum(1 for c in cortesie_list if c["h"] == h and c["y"] == y),
+                "stays": len({(c["h"], c["uh"], c["ci"], c["co"]) for c in cortesie_list if c["h"] == h and c["y"] == y}),
                 "nights": sum(c["nt"] for c in cortesie_list if c["h"] == h and c["y"] == y),
             }
             for h in ("SOMBRA FLORESTA", "SOMBRA RESORT")
