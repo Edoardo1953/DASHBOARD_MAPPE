@@ -32,8 +32,8 @@
       "passwordChangedByUser": false,
       "passwordUpdatedAt": null
     },
-    "01 alfonso": {
-      "password": "alfonso",
+    "ricardo": {
+      "password": "ricardo",
       "role": "USER",
       "status": "active",
       "permissions": {
@@ -46,10 +46,10 @@
         "manageUsers": false
       },
       "passwordChangedByUser": false,
-      "passwordUpdatedAt": null
+      "passwordUpdatedAt": "2026-12-27T16:34:05.076Z"
     },
-    "02 sergio": {
-      "password": "sergio",
+    "franco": {
+      "password": "franco",
       "role": "USER",
       "status": "active",
       "permissions": {
@@ -62,10 +62,10 @@
         "manageUsers": false
       },
       "passwordChangedByUser": false,
-      "passwordUpdatedAt": null
+      "passwordUpdatedAt": "2026-12-27T16:34:20.084Z"
     },
-    "03 jean-pierre": {
-      "password": "jean-pierre",
+    "glauce": {
+      "password": "glauce",
       "role": "USER",
       "status": "active",
       "permissions": {
@@ -78,200 +78,8 @@
         "manageUsers": false
       },
       "passwordChangedByUser": false,
-      "passwordUpdatedAt": null
-    },
-    "04 stefano": {
-      "password": "stefano",
-      "role": "USER",
-      "status": "active",
-      "permissions": {
-        "view": true,
-        "export": true,
-        "changePassword": true,
-        "create": false,
-        "edit": false,
-        "delete": false,
-        "manageUsers": false
-      },
-      "passwordChangedByUser": false,
-      "passwordUpdatedAt": null
-    },
-    "05 marco": {
-      "password": "marco",
-      "role": "USER",
-      "status": "active",
-      "permissions": {
-        "view": true,
-        "export": true,
-        "changePassword": true,
-        "create": false,
-        "edit": false,
-        "delete": false,
-        "manageUsers": false
-      },
-      "passwordChangedByUser": false,
-      "passwordUpdatedAt": null
-    },
-    "06 susik": {
-      "password": "susik",
-      "role": "USER",
-      "status": "active",
-      "permissions": {
-        "view": true,
-        "export": true,
-        "changePassword": true,
-        "create": false,
-        "edit": false,
-        "delete": false,
-        "manageUsers": false
-      },
-      "passwordChangedByUser": false,
-      "passwordUpdatedAt": null
-    },
-    "07 giorgio": {
-      "password": "giorgio",
-      "role": "USER",
-      "status": "active",
-      "permissions": {
-        "view": true,
-        "export": true,
-        "changePassword": true,
-        "create": false,
-        "edit": false,
-        "delete": false,
-        "manageUsers": false
-      },
-      "passwordChangedByUser": false,
-      "passwordUpdatedAt": null
-    },
-    "08 marco": {
-      "password": "marco",
-      "role": "USER",
-      "status": "active",
-      "permissions": {
-        "view": true,
-        "export": true,
-        "changePassword": true,
-        "create": false,
-        "edit": false,
-        "delete": false,
-        "manageUsers": false
-      },
-      "passwordChangedByUser": false,
-      "passwordUpdatedAt": null
-    },
-    "09 edoardo": {
-      "password": "edoardo",
-      "role": "USER",
-      "status": "active",
-      "permissions": {
-        "view": true,
-        "export": true,
-        "changePassword": true,
-        "create": false,
-        "edit": false,
-        "delete": false,
-        "manageUsers": false
-      },
-      "passwordChangedByUser": false,
-      "passwordUpdatedAt": null
-    },
-    "10 enrico": {
-      "password": "enrico",
-      "role": "USER",
-      "status": "active",
-      "permissions": {
-        "view": true,
-        "export": true,
-        "changePassword": true,
-        "create": false,
-        "edit": false,
-        "delete": false,
-        "manageUsers": false
-      },
-      "passwordChangedByUser": false,
-      "passwordUpdatedAt": null
-    },
-    "11 glenelg": {
-      "password": "glenelg",
-      "role": "USER",
-      "status": "active",
-      "permissions": {
-        "view": true,
-        "export": true,
-        "changePassword": true,
-        "create": false,
-        "edit": false,
-        "delete": false,
-        "manageUsers": false
-      },
-      "passwordChangedByUser": false,
-      "passwordUpdatedAt": null
-    },
-    "12 marylene": {
-      "password": "marylene",
-      "role": "USER",
-      "status": "active",
-      "permissions": {
-        "view": true,
-        "export": true,
-        "changePassword": true,
-        "create": false,
-        "edit": false,
-        "delete": false,
-        "manageUsers": false
-      },
-      "passwordChangedByUser": false,
-      "passwordUpdatedAt": null
-    },
-    "13 adonella": {
-      "password": "adonella",
-      "role": "USER",
-      "status": "active",
-      "permissions": {
-        "view": true,
-        "export": true,
-        "changePassword": true,
-        "create": false,
-        "edit": false,
-        "delete": false,
-        "manageUsers": false
-      },
-      "passwordChangedByUser": false,
-      "passwordUpdatedAt": null
-    },
-    "16 salvatore": {
-      "password": "salvatore",
-      "role": "USER",
-      "status": "active",
-      "permissions": {
-        "view": true,
-        "export": true,
-        "changePassword": true,
-        "create": false,
-        "edit": false,
-        "delete": false,
-        "manageUsers": false
-      },
-      "passwordChangedByUser": false,
-      "passwordUpdatedAt": null
-    },
-    "17 mmm": {
-      "password": "mmm",
-      "role": "USER",
-      "status": "active",
-      "permissions": {
-        "view": true,
-        "export": true,
-        "changePassword": true,
-        "create": false,
-        "edit": false,
-        "delete": false,
-        "manageUsers": false
-      },
-      "passwordChangedByUser": false,
-      "passwordUpdatedAt": null
+      "passwordUpdatedAt": "2026-12-27T16:34:35.284Z"
     }
   },
-  "updatedAt": 1798388911673
+  "updatedAt": 1798389275284
 }
