@@ -86,10 +86,246 @@ const DEFAULT_USERS = {
 
 const USERS_STORAGE_KEY = 'sombra_mappe_users';
 const USERS_UPDATED_AT_KEY = 'sombra_mappe_users_updated_at';
+const GITHUB_REPO = 'Edoardo1953/DASHBOARD_MAPPE';
+const GITHUB_TOKEN_KEY = 'sombra_github_token';
 
 let currentUsername = null;
 let currentUserRole = null;
 let usersUpdatedAt = 0;
+let _ghSyncTimer = null;
+let _ghPendingFiles = new Set();
+let _ghNoTokenHintShown = false;
+
+function getGithubToken() {
+  try {
+    return (localStorage.getItem(GITHUB_TOKEN_KEY) || '').trim();
+  } catch (e) {
+    return '';
+  }
+}
+
+function updateGithubSyncBadge(isLocalAvailable = null) {
+  const badge = document.getElementById('githubSyncStatusBadge');
+  if (!badge) return;
+  const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+  const token = getGithubToken();
+
+  if (isLocalhost && isLocalAvailable !== false) {
+    badge.className = 'status-badge active';
+    badge.innerHTML = `<i class="ph ph-cloud-check"></i> ${_t('gh.mode_local')}`;
+  } else if (token) {
+    badge.className = 'status-badge active';
+    badge.innerHTML = `<i class="ph ph-cloud-check"></i> ${_t('gh.mode_token')}`;
+  } else {
+    badge.className = 'status-badge blocked';
+    badge.innerHTML = `<i class="ph ph-warning-circle"></i> ${_t('gh.mode_none')}`;
+  }
+}
+
+window.initGithubSyncUI = async function() {
+  const input = document.getElementById('githubTokenInput');
+  if (input) input.value = getGithubToken();
+  const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+  if (isLocalhost) {
+    try {
+      const resp = await fetch('/api/github-sync-status', { cache: 'no-cache' });
+      if (resp.ok) {
+        const json = await resp.json();
+        updateGithubSyncBadge(Boolean(json && json.available));
+        return;
+      }
+    } catch (e) {}
+    updateGithubSyncBadge(false);
+  } else {
+    updateGithubSyncBadge(false);
+  }
+};
+
+window.saveGithubToken = function() {
+  const input = document.getElementById('githubTokenInput');
+  if (!input) return;
+  const token = (input.value || '').trim();
+  try {
+    if (token) {
+      localStorage.setItem(GITHUB_TOKEN_KEY, token);
+      showToast(_t('gh.token_saved'));
+    } else {
+      localStorage.removeItem(GITHUB_TOKEN_KEY);
+      showToast(_t('gh.token_cleared'));
+    }
+  } catch (e) {}
+  updateGithubSyncBadge();
+};
+
+function utf8ToBase64(str) {
+  const bytes = new TextEncoder().encode(str);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary);
+}
+
+async function pushFileToGitHubApi(repoPath, payloadObj, commitMsg) {
+  const token = getGithubToken();
+  if (!token) return { success: false, reason: 'no_token' };
+
+  const jsonStr = JSON.stringify(payloadObj, null, 2) + '\n';
+  const apiUrl = `https://api.github.com/repos/${GITHUB_REPO}/contents/${repoPath}`;
+  let sha = null;
+
+  try {
+    const getRes = await fetch(`${apiUrl}?t=${Date.now()}`, {
+      cache: 'no-store',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Accept': 'application/vnd.github+json'
+      }
+    });
+    if (getRes.ok) {
+      const meta = await getRes.json();
+      sha = meta.sha || null;
+    }
+  } catch (e) {}
+
+  const body = {
+    message: commitMsg || `Aggiorna ${repoPath}`,
+    content: utf8ToBase64(jsonStr),
+    branch: 'main'
+  };
+  if (sha) body.sha = sha;
+
+  const putRes = await fetch(apiUrl, {
+    method: 'PUT',
+    headers: {
+      'Authorization': `Bearer ${token}`,
+      'Accept': 'application/vnd.github+json',
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify(body)
+  });
+
+  if (!putRes.ok) {
+    let errMsg = `HTTP ${putRes.status}`;
+    try {
+      const errData = await putRes.json();
+      if (errData && errData.message) errMsg = errData.message;
+    } catch (e) {}
+    return { success: false, error: errMsg };
+  }
+  return { success: true, pushed: true };
+}
+
+function getConfigPayloadForFile(filePath) {
+  if (filePath === 'data/page_visibility.json') {
+    return {
+      visibility: normalizePageVisibility(window.pageVisibility),
+      updatedAt: Number(pageVisibilityUpdatedAt) || Date.now()
+    };
+  }
+  if (filePath === 'data/users_config.json') {
+    return {
+      users: getUsers(),
+      updatedAt: Number(usersUpdatedAt) || getUsersLocalUpdatedAt() || Date.now()
+    };
+  }
+  return null;
+}
+
+async function runGitHubConfigSync(filePaths, commitMsg, silent = true) {
+  if (currentUserRole !== 'ADMIN') return { success: false, error: 'Solo ADMIN' };
+  const files = Array.from(new Set((filePaths || []).filter(f => f === 'data/page_visibility.json' || f === 'data/users_config.json')));
+  if (files.length === 0) return { success: true, pushed: false };
+
+  const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+
+  try {
+    if (isLocalhost) {
+      const resp = await fetch('/api/sync-github', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ files, message: commitMsg || 'Sync configurazione dashboard' })
+      });
+      const json = await resp.json();
+      if (json && json.success) {
+        if (json.pushed) {
+          showToast(_t('gh.synced_ok'));
+        } else if (!silent) {
+          showToast(_t('gh.already_synced'));
+        }
+        return json;
+      }
+      const err = (json && json.error) || 'Errore sconosciuto';
+      if (!silent) showToast(_t('gh.sync_err', { err }));
+      else console.warn('GitHub auto-sync error:', err);
+      return { success: false, error: err };
+    }
+
+    // Online (GitHub Pages): push via GitHub Contents API using saved token
+    const token = getGithubToken();
+    if (!token) {
+      if (!silent || !_ghNoTokenHintShown) {
+        _ghNoTokenHintShown = true;
+        showToast(_t('gh.no_token_hint'));
+      }
+      return { success: false, reason: 'no_token' };
+    }
+
+    for (const f of files) {
+      const payload = getConfigPayloadForFile(f);
+      if (!payload) continue;
+      const res = await pushFileToGitHubApi(f, payload, commitMsg || `Aggiorna ${f}`);
+      if (!res.success) {
+        showToast(_t('gh.sync_err', { err: res.error || 'Errore API' }));
+        return res;
+      }
+    }
+    showToast(_t('gh.synced_ok'));
+    return { success: true, pushed: true };
+  } catch (e) {
+    const err = e.message || String(e);
+    if (!silent) showToast(_t('gh.sync_err', { err }));
+    else console.warn('GitHub auto-sync exception:', err);
+    return { success: false, error: err };
+  }
+}
+
+function scheduleGitHubConfigSync(filePath, commitMsg) {
+  if (currentUserRole !== 'ADMIN') return;
+  _ghPendingFiles.add(filePath);
+  clearTimeout(_ghSyncTimer);
+  _ghSyncTimer = setTimeout(() => {
+    const batch = Array.from(_ghPendingFiles);
+    _ghPendingFiles.clear();
+    runGitHubConfigSync(batch, commitMsg || 'Aggiorna configurazione dashboard', true);
+  }, 1200);
+}
+
+window.publishAllConfigsToGitHub = async function() {
+  if (currentUserRole !== 'ADMIN') return;
+  const btn = document.getElementById('btnPublishConfigsGithub');
+  const origHtml = btn ? btn.innerHTML : '';
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = '<i class="ph ph-spinner"></i> <span>Pubblicazione...</span>';
+  }
+  try {
+    await Promise.all([
+      persistPageVisibilityToServer(pageVisibilityUpdatedAt || Date.now()),
+      persistUsersToServer(getUsers(), usersUpdatedAt || getUsersLocalUpdatedAt() || Date.now())
+    ]);
+    await runGitHubConfigSync(
+      ['data/page_visibility.json', 'data/users_config.json'],
+      'Sync visibilità pagine e utenti su GitHub',
+      false
+    );
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = origHtml;
+    }
+  }
+};
 
 function normalizeUserRecord(username, rec) {
   const uname = String(username || '').trim().toLowerCase();
@@ -207,6 +443,9 @@ function saveUsers(usersObj, updatedAtOverride) {
     console.error("Errore salvataggio utenti in localStorage:", e);
   }
   persistUsersToServer(cleanUsers, ts);
+  if (currentUserRole === 'ADMIN') {
+    scheduleGitHubConfigSync('data/users_config.json', 'Aggiorna utenti e autorizzazioni');
+  }
 }
 
 async function loadUsersFromServer() {
@@ -611,6 +850,7 @@ window.togglePageVisibility = function(viewId, event) {
 
   savePageVisibilityLocal(now);
   persistPageVisibilityToServer(now);
+  scheduleGitHubConfigSync('data/page_visibility.json', 'Aggiorna visibilità pagine menu');
   window.updateSidebarVisibilityUI();
 
   const labelEl = document.querySelector(`.sidebar-nav .nav-item[data-view="${viewId}"] span`);
@@ -4080,6 +4320,7 @@ function switchView(viewId) {
     if (btnExportPng) btnExportPng.style.display = 'none';
     renderUsersTable();
     renderAccessLogsTable();
+    initGithubSyncUI();
     initWebhookInput();
   } else if (viewId === 'view-info') {
     if (titleEl) titleEl.textContent = _t('title.strumenti');

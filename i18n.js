@@ -265,7 +265,17 @@
       'users.action_block': 'Blocca temporaneamente',
       'users.action_unblock': 'Riattiva utente',
       'nav.collapse_tip': 'Nascondi Menu (Schermo Intero)',
-      'nav.expand_tip': 'Mostra Menu Esteso'
+      'nav.expand_tip': 'Mostra Menu Esteso',
+      // GitHub Config Sync
+      'gh.synced_ok': '☁️ Modifiche pubblicate su GitHub per tutti gli utenti!',
+      'gh.already_synced': 'Configurazione già sincronizzata su GitHub.',
+      'gh.sync_err': 'Errore sincronizzazione GitHub: {err}',
+      'gh.token_saved': 'Token GitHub salvato nel browser.',
+      'gh.token_cleared': 'Token GitHub rimosso.',
+      'gh.no_token_hint': 'Configura il Token GitHub in "Gestione Password" per propagare online a tutti gli utenti.',
+      'gh.mode_local': 'Server Locale · Auto-Push Git attivo',
+      'gh.mode_token': 'GitHub Pages · Token API configurato',
+      'gh.mode_none': 'Solo Locale · Inserisci Token GitHub per sincronizzare online'
     },
     pt: {
       'title.mappa': 'Mapas Geográficos · Origem dos Clientes',
@@ -441,7 +451,16 @@
       'users.action_block': 'Bloquear temporariamente',
       'users.action_unblock': 'Reativar usuário',
       'nav.collapse_tip': 'Recolher Menu (Tela Cheia)',
-      'nav.expand_tip': 'Mostrar Menu Expandido'
+      'nav.expand_tip': 'Mostrar Menu Expandido',
+      'gh.synced_ok': '☁️ Alterações publicadas no GitHub para todos os usuários!',
+      'gh.already_synced': 'Configuração já sincronizada no GitHub.',
+      'gh.sync_err': 'Erro ao sincronizar com o GitHub: {err}',
+      'gh.token_saved': 'Token GitHub salvo no navegador.',
+      'gh.token_cleared': 'Token GitHub removido.',
+      'gh.no_token_hint': 'Configure o Token GitHub em "Gestão de Senhas" para propagar online para todos os usuários.',
+      'gh.mode_local': 'Servidor Local · Auto-Push Git ativo',
+      'gh.mode_token': 'GitHub Pages · Token API configurado',
+      'gh.mode_none': 'Apenas Local · Insira o Token GitHub para sincronizar online'
     },
     en: {
       'title.mappa': 'Geographic Maps · Guest Origin',
@@ -617,7 +636,16 @@
       'users.action_block': 'Block temporarily',
       'users.action_unblock': 'Reactivate user',
       'nav.collapse_tip': 'Hide Menu (Full Screen)',
-      'nav.expand_tip': 'Show Expanded Menu'
+      'nav.expand_tip': 'Show Expanded Menu',
+      'gh.synced_ok': '☁️ Changes published to GitHub for all users!',
+      'gh.already_synced': 'Configuration is already synced on GitHub.',
+      'gh.sync_err': 'GitHub sync error: {err}',
+      'gh.token_saved': 'GitHub token saved in browser.',
+      'gh.token_cleared': 'GitHub token removed.',
+      'gh.no_token_hint': 'Configure a GitHub Token in "Password Management" to propagate online to all users.',
+      'gh.mode_local': 'Local Server · Git Auto-Push active',
+      'gh.mode_token': 'GitHub Pages · API Token configured',
+      'gh.mode_none': 'Local Only · Add GitHub Token to sync online'
     }
   };
 

@@ -1598,6 +1598,34 @@
             </div>
           </div>
 
+          <!-- GitHub Repository Sync Card (Global Propagation) -->
+          <div id="githubSyncCard" class="card mt-3" style="background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);">
+            <div class="table-card-header" style="flex-wrap: wrap; gap: 10px;">
+              <div class="section-header-icon" style="margin-bottom: 0;">
+                <div class="kpi-icon-wrap bg-blue"><i class="ph ph-git-branch"></i></div>
+                <div>
+                  <h3 style="font-size: 1.05rem; font-weight: 700; color: #083361; margin: 0;">Sincronizzazione Automatica GitHub (Propagazione Globale)</h3>
+                  <p class="text-muted" style="margin: 2px 0 0 0; font-size: 0.8rem;">Pubblica automaticamente <code>data/page_visibility.json</code> (occhi verde/rosso) e <code>data/users_config.json</code> (utenti e autorizzazioni) per tutti gli utenti.</p>
+                </div>
+              </div>
+              <span id="githubSyncStatusBadge" class="status-badge active" style="font-size: 0.74rem;">
+                <i class="ph ph-cloud-check"></i> Verifica stato...
+              </span>
+            </div>
+
+            <div style="margin-top: 14px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+              <div style="flex: 1; min-width: 260px;">
+                <input type="password" id="githubTokenInput" class="form-control" placeholder="ghp_... (opzionale in locale, richiesto online su GitHub Pages)" autocomplete="off">
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="saveGithubToken()">
+                <i class="ph ph-key"></i> Salva Token
+              </button>
+              <button type="button" id="btnPublishConfigsGithub" class="btn btn-primary btn-sm" onclick="publishAllConfigsToGitHub()">
+                <i class="ph ph-cloud-arrow-up"></i> <span>Pubblica Ora su GitHub</span>
+              </button>
+            </div>
+          </div>
+
           <!-- Google Sheets Cloud Sync Card -->
           <div class="card mt-3" style="background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);">
             <div class="table-card-header" style="flex-wrap: wrap; gap: 10px;">
@@ -1932,8 +1960,8 @@
   <script src="lib/xlsx.full.min.js"></script>
   <script src="lib/html2canvas.min.js"></script>
   <script src="lib/jspdf.umd.min.js"></script>
-  <script src="i18n.js?v=1.4"></script>
-  <script src="app.js?v=7.2"></script>
+  <script src="i18n.js?v=1.5"></script>
+  <script src="app.js?v=7.3"></script>
   <script src="finance.js?v=1.3"></script>
 </body>
 </html>

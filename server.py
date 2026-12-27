@@ -28,6 +28,8 @@ from PIL import Image as PILImage
 
 import unicodedata
 import re
+import subprocess
+import threading
 
 PORT = 8055
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -536,6 +538,101 @@ def save_users_config_data(users_map, updated_at=None):
         }
 
 
+_GIT_SYNC_LOCK = threading.Lock()
+GITHUB_REPO = "Edoardo1953/DASHBOARD_MAPPE"
+SYNCABLE_CONFIG_FILES = {"data/page_visibility.json", "data/users_config.json"}
+
+
+def sync_files_to_github(rel_paths, commit_msg="Sync configurazione dashboard"):
+    """
+    Thread-safe git add/commit/push restricted strictly to SYNCABLE_CONFIG_FILES.
+    Never stages or commits unrelated workspace files.
+    """
+    if not os.path.isdir(os.path.join(BASE_DIR, ".git")):
+        return {
+            "success": False,
+            "error": "Repository git non trovato in questa cartella.",
+        }
+
+    requested = []
+    if isinstance(rel_paths, list):
+        for p in rel_paths:
+            norm = str(p or "").replace("\\", "/").strip()
+            if norm in SYNCABLE_CONFIG_FILES and norm not in requested:
+                requested.append(norm)
+    if not requested:
+        requested = sorted(SYNCABLE_CONFIG_FILES)
+
+    existing = [p for p in requested if os.path.exists(os.path.join(BASE_DIR, p.replace("/", os.sep)))]
+    if not existing:
+        return {
+            "success": False,
+            "error": "Nessun file di configurazione trovato da sincronizzare.",
+        }
+
+    safe_msg = str(commit_msg or "Sync configurazione dashboard").strip()[:160]
+
+    with _GIT_SYNC_LOCK:
+        try:
+            subprocess.run(
+                ["git", "add", "--", *existing],
+                cwd=BASE_DIR,
+                check=True,
+                capture_output=True,
+                text=True,
+                timeout=20,
+            )
+
+            diff_res = subprocess.run(
+                ["git", "diff", "--cached", "--quiet", "--", *existing],
+                cwd=BASE_DIR,
+                capture_output=True,
+                text=True,
+                timeout=15,
+            )
+
+            if diff_res.returncode == 0:
+                return {
+                    "success": True,
+                    "pushed": False,
+                    "files": existing,
+                    "message": "Nessuna nuova modifica da pubblicare (già sincronizzato su GitHub).",
+                }
+
+            commit_res = subprocess.run(
+                ["git", "commit", "-m", safe_msg, "--", *existing],
+                cwd=BASE_DIR,
+                capture_output=True,
+                text=True,
+                timeout=25,
+            )
+            if commit_res.returncode != 0:
+                err_txt = (commit_res.stderr or commit_res.stdout or "Errore git commit").strip()
+                return {"success": False, "error": err_txt}
+
+            push_res = subprocess.run(
+                ["git", "push", "origin", "main"],
+                cwd=BASE_DIR,
+                capture_output=True,
+                text=True,
+                timeout=35,
+            )
+            if push_res.returncode != 0:
+                err_txt = (push_res.stderr or push_res.stdout or "Errore git push").strip()
+                return {"success": False, "error": err_txt}
+
+            return {
+                "success": True,
+                "pushed": True,
+                "files": existing,
+                "message": "Configurazione pubblicata su GitHub!",
+            }
+        except subprocess.TimeoutExpired:
+            return {"success": False, "error": "Timeout durante la sincronizzazione con GitHub."}
+        except Exception as e:
+            return {"success": False, "error": f"Errore sincronizzazione GitHub: {str(e)}"}
+
+
 def enrich_and_save_excel(file_path, sheet_name=None):
     """
     Checks the Excel file for any rows where CITTA is present but PAESE, REGIONE, or PROVINCIA are empty.
@@ -995,6 +1092,20 @@ class MapDashboardHandler(http.server.SimpleHTTPRequestHandler):
             self.wfile.write(json.dumps(users_payload, ensure_ascii=False).encode("utf-8"))
             return
 
+        if parsed.path == "/api/github-sync-status":
+            status_payload = {
+                "success": True,
+                "available": os.path.isdir(os.path.join(BASE_DIR, ".git")),
+                "repo": GITHUB_REPO,
+            }
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
+            self.end_headers()
+            self.wfile.write(json.dumps(status_payload, ensure_ascii=False).encode("utf-8"))
+            return
+
         if parsed.path == "/api/status":
             excel_path = get_desktop_excel_path()
             status = {
@@ -1039,6 +1150,26 @@ class MapDashboardHandler(http.server.SimpleHTTPRequestHandler):
             try:
                 data = json.loads(body.decode('utf-8')) if body else {}
                 res = save_users_config_data(data.get("users"), data.get("updatedAt"))
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
+                self.end_headers()
+                self.wfile.write(json.dumps(res, ensure_ascii=False).encode("utf-8"))
+            except Exception as e:
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.end_headers()
+                self.wfile.write(json.dumps({"success": False, "error": str(e)}).encode("utf-8"))
+            return
+
+        if parsed.path == "/api/sync-github":
+            content_length = int(self.headers.get('Content-Length', 0))
+            body = self.rfile.read(content_length)
+            try:
+                data = json.loads(body.decode('utf-8')) if body else {}
+                res = sync_files_to_github(data.get("files"), data.get("message"))
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json; charset=utf-8")
                 self.send_header("Access-Control-Allow-Origin", "*")
