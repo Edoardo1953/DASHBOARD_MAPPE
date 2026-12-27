@@ -1,0 +1,14 @@
+{
+  "visibility": {
+    "view-mappa": true,
+    "view-clienti": true,
+    "view-canali": true,
+    "view-database": true,
+    "view-fin-sintesi": true,
+    "view-fin-canali-cat": true,
+    "view-fin-geografia": true,
+    "view-fin-cortesie": true,
+    "view-strumenti": false
+  },
+  "updatedAt": 1798388023045
+}

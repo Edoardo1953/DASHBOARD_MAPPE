@@ -1,55 +1,347 @@
 // ========================================================
-// AUTH & USERS CONFIGURATION (DASHBOARD_BRASIL Standard)
+// AUTH, USERS & PERMISSIONS CONFIGURATION
 // ========================================================
-const DEFAULT_USERS = {
-  'admin': { password: 'edo2bia', role: 'ADMIN' },
-  'user': { password: 'user123', role: 'USER' },
-  '01 alfonso': { password: 'alfonso', role: 'USER' },
-  '02 sergio': { password: 'sergio', role: 'USER' },
-  '03 jean-pierre': { password: 'jean-pierre', role: 'USER' },
-  '04 stefano': { password: 'stefano', role: 'USER' },
-  '05 marco': { password: 'marco', role: 'USER' },
-  '06 susik': { password: 'susik', role: 'USER' },
-  '07 giorgio': { password: 'giorgio', role: 'USER' },
-  '08 marco': { password: 'marco', role: 'USER' },
-  '09 edoardo': { password: 'edoardo', role: 'USER' },
-  '10 enrico': { password: 'enrico', role: 'USER' },
-  '11 glenelg': { password: 'glenelg', role: 'USER' },
-  '12 marylene': { password: 'marylene', role: 'USER' },
-  '13 adonella': { password: 'adonella', role: 'USER' },
-  '16 salvatore': { password: 'salvatore', role: 'USER' },
-  '17 mmm': { password: 'mmm', role: 'USER' }
+const ADMIN_FULL_PERMISSIONS = {
+  view: true,
+  export: true,
+  changePassword: true,
+  create: true,
+  edit: true,
+  delete: true,
+  manageUsers: true
 };
+
+const DEFAULT_USER_PERMISSIONS = {
+  view: true,
+  export: true,
+  changePassword: true,
+  create: false,
+  edit: false,
+  delete: false,
+  manageUsers: false
+};
+
+const USER_PERM_PRESETS = {
+  viewer_export: {
+    view: true,
+    export: true,
+    changePassword: true,
+    create: false,
+    edit: false,
+    delete: false,
+    manageUsers: false
+  },
+  viewer: {
+    view: true,
+    export: false,
+    changePassword: true,
+    create: false,
+    edit: false,
+    delete: false,
+    manageUsers: false
+  },
+  editor: {
+    view: true,
+    export: true,
+    changePassword: true,
+    create: true,
+    edit: true,
+    delete: false,
+    manageUsers: false
+  },
+  full_admin: { ...ADMIN_FULL_PERMISSIONS }
+};
+
+function makeDefaultUser(password, role = 'USER') {
+  const isAdmin = role === 'ADMIN';
+  return {
+    password,
+    role: isAdmin ? 'ADMIN' : 'USER',
+    status: 'active',
+    permissions: isAdmin ? { ...ADMIN_FULL_PERMISSIONS } : { ...DEFAULT_USER_PERMISSIONS },
+    passwordChangedByUser: false,
+    passwordUpdatedAt: null
+  };
+}
+
+const DEFAULT_USERS = {
+  'admin': makeDefaultUser('edo2bia', 'ADMIN'),
+  'user': makeDefaultUser('user123', 'USER'),
+  '01 alfonso': makeDefaultUser('alfonso', 'USER'),
+  '02 sergio': makeDefaultUser('sergio', 'USER'),
+  '03 jean-pierre': makeDefaultUser('jean-pierre', 'USER'),
+  '04 stefano': makeDefaultUser('stefano', 'USER'),
+  '05 marco': makeDefaultUser('marco', 'USER'),
+  '06 susik': makeDefaultUser('susik', 'USER'),
+  '07 giorgio': makeDefaultUser('giorgio', 'USER'),
+  '08 marco': makeDefaultUser('marco', 'USER'),
+  '09 edoardo': makeDefaultUser('edoardo', 'USER'),
+  '10 enrico': makeDefaultUser('enrico', 'USER'),
+  '11 glenelg': makeDefaultUser('glenelg', 'USER'),
+  '12 marylene': makeDefaultUser('marylene', 'USER'),
+  '13 adonella': makeDefaultUser('adonella', 'USER'),
+  '16 salvatore': makeDefaultUser('salvatore', 'USER'),
+  '17 mmm': makeDefaultUser('mmm', 'USER')
+};
+
+const USERS_STORAGE_KEY = 'sombra_mappe_users';
+const USERS_UPDATED_AT_KEY = 'sombra_mappe_users_updated_at';
 
 let currentUsername = null;
 let currentUserRole = null;
+let usersUpdatedAt = 0;
+
+function normalizeUserRecord(username, rec) {
+  const uname = String(username || '').trim().toLowerCase();
+  const raw = (rec && typeof rec === 'object') ? rec : {};
+  let role = String(raw.role || 'USER').trim().toUpperCase();
+  if (role !== 'ADMIN' && role !== 'USER') role = 'USER';
+
+  let status = String(raw.status || 'active').trim().toLowerCase();
+  if (status !== 'active' && status !== 'blocked') status = 'active';
+
+  // Primary 'admin' account must always remain active ADMIN with full rights
+  if (uname === 'admin') {
+    role = 'ADMIN';
+    status = 'active';
+  }
+
+  const rawPerms = (raw.permissions && typeof raw.permissions === 'object') ? raw.permissions : {};
+  const permissions = role === 'ADMIN'
+    ? { ...ADMIN_FULL_PERMISSIONS }
+    : {
+        view: true,
+        export: rawPerms.export !== undefined ? Boolean(rawPerms.export) : true,
+        changePassword: rawPerms.changePassword !== undefined ? Boolean(rawPerms.changePassword) : true,
+        create: Boolean(rawPerms.create),
+        edit: Boolean(rawPerms.edit),
+        delete: Boolean(rawPerms.delete),
+        manageUsers: false
+      };
+
+  return {
+    password: String(raw.password || '').trim(),
+    role,
+    status,
+    permissions,
+    passwordChangedByUser: Boolean(raw.passwordChangedByUser),
+    passwordUpdatedAt: raw.passwordUpdatedAt ? String(raw.passwordUpdatedAt) : null
+  };
+}
+
+function normalizeUsersMap(rawMap) {
+  const clean = {};
+  if (rawMap && typeof rawMap === 'object') {
+    Object.entries(rawMap).forEach(([uname, rec]) => {
+      const key = String(uname || '').trim().toLowerCase();
+      if (!key) return;
+      clean[key] = normalizeUserRecord(key, rec);
+    });
+  }
+  if (!clean['admin']) {
+    clean['admin'] = normalizeUserRecord('admin', DEFAULT_USERS['admin']);
+  } else {
+    clean['admin'] = normalizeUserRecord('admin', clean['admin']);
+  }
+  return clean;
+}
+
+function getUsersLocalUpdatedAt() {
+  try {
+    const val = Number(localStorage.getItem(USERS_UPDATED_AT_KEY));
+    return Number.isFinite(val) ? val : 0;
+  } catch (e) {
+    return 0;
+  }
+}
 
 function getUsers() {
   try {
-    const stored = localStorage.getItem('sombra_mappe_users');
+    const stored = localStorage.getItem(USERS_STORAGE_KEY);
     if (stored !== null) {
       const localUsers = JSON.parse(stored);
       if (localUsers && typeof localUsers === 'object') {
-        // Garantisci sempre che l'account admin predefinito esista
-        if (!localUsers['admin']) {
-          localUsers['admin'] = { password: 'edo2bia', role: 'ADMIN' };
-        }
-        return localUsers;
+        usersUpdatedAt = getUsersLocalUpdatedAt();
+        return normalizeUsersMap(localUsers);
       }
     }
   } catch (e) {
     console.error("Errore lettura utenti da localStorage:", e);
   }
-  // Inizializzazione iniziale con DEFAULT_USERS
-  saveUsers(DEFAULT_USERS);
-  return { ...DEFAULT_USERS };
+  const initial = normalizeUsersMap(DEFAULT_USERS);
+  try {
+    localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(initial));
+    localStorage.setItem(USERS_UPDATED_AT_KEY, '0');
+    usersUpdatedAt = 0;
+  } catch (e) {}
+  return initial;
 }
 
-function saveUsers(usersObj) {
+async function persistUsersToServer(usersObj, updatedAt) {
+  const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+  if (!isLocalhost) return;
   try {
-    localStorage.setItem('sombra_mappe_users', JSON.stringify(usersObj));
+    await fetch('/api/users', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        users: normalizeUsersMap(usersObj),
+        updatedAt: Number(updatedAt) || Date.now()
+      })
+    });
+  } catch (e) {
+    console.warn('Salvataggio utenti su server locale non riuscito (fallback localStorage attivo):', e);
+  }
+}
+
+function saveUsers(usersObj, updatedAtOverride) {
+  const cleanUsers = normalizeUsersMap(usersObj);
+  const ts = (updatedAtOverride !== undefined && updatedAtOverride !== null)
+    ? Number(updatedAtOverride) || 0
+    : Date.now();
+  usersUpdatedAt = ts;
+  try {
+    localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(cleanUsers));
+    localStorage.setItem(USERS_UPDATED_AT_KEY, String(ts));
   } catch (e) {
     console.error("Errore salvataggio utenti in localStorage:", e);
+  }
+  persistUsersToServer(cleanUsers, ts);
+}
+
+async function loadUsersFromServer() {
+  const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+  const ts = Date.now();
+  let remoteData = null;
+
+  if (isLocalhost) {
+    try {
+      const resp = await fetch(`/api/users?t=${ts}`, { cache: 'no-cache' });
+      if (resp.ok) {
+        const json = await resp.json();
+        if (json && json.users && typeof json.users === 'object') {
+          remoteData = json;
+        }
+      }
+    } catch (e) {}
+  }
+
+  if (!remoteData) {
+    const candidates = [
+      `data/users_config.json?t=${ts}`,
+      `./data/users_config.json?t=${ts}`,
+      `/DASHBOARD_MAPPE/data/users_config.json?t=${ts}`
+    ];
+    for (const url of candidates) {
+      try {
+        const resp = await fetch(url, { cache: 'no-cache' });
+        if (resp.ok) {
+          const json = await resp.json();
+          if (json && json.users && typeof json.users === 'object') {
+            remoteData = json;
+            break;
+          }
+        }
+      } catch (e) {}
+    }
+  }
+
+  if (!remoteData) return;
+
+  const remoteUpdatedAt = Number(remoteData.updatedAt) || 0;
+  const localUpdatedAt = getUsersLocalUpdatedAt();
+  const hasLocalEntry = (() => {
+    try { return localStorage.getItem(USERS_STORAGE_KEY) !== null; } catch (e) { return false; }
+  })();
+
+  if (!hasLocalEntry || remoteUpdatedAt > localUpdatedAt || (localUpdatedAt === 0 && remoteUpdatedAt >= 0)) {
+    const cleanUsers = normalizeUsersMap(remoteData.users);
+    usersUpdatedAt = remoteUpdatedAt;
+    try {
+      localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(cleanUsers));
+      localStorage.setItem(USERS_UPDATED_AT_KEY, String(remoteUpdatedAt));
+    } catch (e) {}
+    if (currentUsername) {
+      const ok = verifyActiveSessionAccount();
+      if (ok) applyRoleRestrictions();
+    }
+  }
+}
+
+function getCurrentUserRecord() {
+  if (!currentUsername) return null;
+  const usersObj = getUsers();
+  return usersObj[currentUsername] || null;
+}
+
+window.hasUserPermission = function(permKey) {
+  if (currentUserRole === 'ADMIN') {
+    if (window.isAdminInUserView) {
+      return Boolean(DEFAULT_USER_PERMISSIONS[permKey]);
+    }
+    return true;
+  }
+  const rec = getCurrentUserRecord();
+  if (!rec || rec.status === 'blocked') return false;
+  return Boolean(rec.permissions && rec.permissions[permKey]);
+};
+
+function verifyActiveSessionAccount() {
+  if (!currentUsername) return false;
+  const usersObj = getUsers();
+  const rec = usersObj[currentUsername];
+  if (!rec || rec.status === 'blocked') {
+    try {
+      sessionStorage.removeItem('sombra_mappe_role');
+      sessionStorage.removeItem('sombra_mappe_username');
+    } catch (e) {}
+    window.isAdminInUserView = false;
+    currentUsername = null;
+    currentUserRole = null;
+    const overlay = document.getElementById('loginOverlay');
+    const errorEl = document.getElementById('loginError');
+    if (overlay) overlay.style.display = 'flex';
+    if (errorEl) {
+      errorEl.textContent = _t('users.session_blocked');
+      errorEl.style.display = 'block';
+    }
+    return false;
+  }
+  currentUserRole = rec.role;
+  return true;
+}
+
+function applyUserActionPermissions() {
+  const canEdit = window.hasUserPermission('edit');
+  const canExport = window.hasUserPermission('export');
+  const canChangePwd = window.hasUserPermission('changePassword');
+
+  const btnReload = document.getElementById('btnReload');
+  if (btnReload) btnReload.style.display = canEdit ? 'inline-flex' : 'none';
+
+  const btnChangePwd = document.getElementById('btnOpenChangePwdModal');
+  if (btnChangePwd) btnChangePwd.style.display = canChangePwd ? 'inline-flex' : 'none';
+
+  const exportBtnIds = [
+    'btnExportChannelExcel',
+    'btnExportChannelPdf',
+    'btnExportChannelPageExcel',
+    'btnExportChannelPagePdf',
+    'btnExportDbExcel',
+    'btnExportFinMonthlyExcel',
+    'btnExportFinChannelsExcel',
+    'btnExportFinUnitsExcel',
+    'btnExportFinGeoExcel',
+    'btnExportFinCortesieExcel'
+  ];
+  exportBtnIds.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = canExport ? 'inline-flex' : 'none';
+  });
+
+  const btnExportPng = document.getElementById('btnExportPng');
+  if (btnExportPng) {
+    btnExportPng.style.display = (state.activeView === 'view-mappa' && canExport) ? 'inline-flex' : 'none';
   }
 }
 
@@ -61,7 +353,284 @@ window.resetDefaultUsers = function() {
   }
 };
 
+// ========================================================
+// PAGE VISIBILITY MANAGEMENT ("Occhio VERDE" / "Occhio ROSSO")
+// Gestito solo da ADMIN; gli USERS vedono solo pagine con Occhio VERDE
+// ========================================================
+const CONTROLLABLE_VIEWS = [
+  'view-mappa',
+  'view-clienti',
+  'view-canali',
+  'view-database',
+  'view-fin-sintesi',
+  'view-fin-canali-cat',
+  'view-fin-geografia',
+  'view-fin-cortesie',
+  'view-strumenti'
+];
+
+const DEFAULT_PAGE_VISIBILITY = CONTROLLABLE_VIEWS.reduce((acc, viewId) => {
+  acc[viewId] = true;
+  return acc;
+}, {});
+
+const PAGE_VISIBILITY_STORAGE_KEY = 'sombra_mappe_page_visibility';
+
+window.pageVisibility = { ...DEFAULT_PAGE_VISIBILITY };
+let pageVisibilityUpdatedAt = 0;
+window.isAdminInUserView = false;
+
+function normalizePageVisibility(raw) {
+  const clean = { ...DEFAULT_PAGE_VISIBILITY };
+  if (raw && typeof raw === 'object') {
+    CONTROLLABLE_VIEWS.forEach(viewId => {
+      if (Object.prototype.hasOwnProperty.call(raw, viewId)) {
+        clean[viewId] = Boolean(raw[viewId]);
+      }
+    });
+  }
+  return clean;
+}
+
+function loadPageVisibilityLocal() {
+  try {
+    const raw = localStorage.getItem(PAGE_VISIBILITY_STORAGE_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return;
+
+    if (parsed.visibility && typeof parsed.visibility === 'object') {
+      window.pageVisibility = normalizePageVisibility(parsed.visibility);
+      pageVisibilityUpdatedAt = Number(parsed.updatedAt) || 0;
+    } else {
+      window.pageVisibility = normalizePageVisibility(parsed);
+      pageVisibilityUpdatedAt = 0;
+    }
+  } catch (e) {
+    console.warn('Errore lettura visibilità pagine da localStorage:', e);
+  }
+}
+
+function savePageVisibilityLocal(updatedAt) {
+  try {
+    const payload = {
+      visibility: normalizePageVisibility(window.pageVisibility),
+      updatedAt: Number(updatedAt) || 0
+    };
+    localStorage.setItem(PAGE_VISIBILITY_STORAGE_KEY, JSON.stringify(payload));
+  } catch (e) {
+    console.warn('Errore salvataggio visibilità pagine in localStorage:', e);
+  }
+}
+
+async function loadPageVisibilityFromServer() {
+  const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+  const ts = Date.now();
+  let remoteData = null;
+
+  if (isLocalhost) {
+    try {
+      const resp = await fetch(`/api/page-visibility?t=${ts}`, { cache: 'no-cache' });
+      if (resp.ok) {
+        const json = await resp.json();
+        if (json && json.visibility && typeof json.visibility === 'object') {
+          remoteData = json;
+        }
+      }
+    } catch (e) {
+      // Fallback to static JSON below
+    }
+  }
+
+  if (!remoteData) {
+    const candidates = [
+      `data/page_visibility.json?t=${ts}`,
+      `./data/page_visibility.json?t=${ts}`,
+      `/DASHBOARD_MAPPE/data/page_visibility.json?t=${ts}`
+    ];
+    for (const url of candidates) {
+      try {
+        const resp = await fetch(url, { cache: 'no-cache' });
+        if (resp.ok) {
+          const json = await resp.json();
+          if (json && json.visibility && typeof json.visibility === 'object') {
+            remoteData = json;
+            break;
+          }
+        }
+      } catch (e) {}
+    }
+  }
+
+  if (!remoteData) return;
+
+  const remoteUpdatedAt = Number(remoteData.updatedAt) || 0;
+  const hasLocalEntry = (() => {
+    try { return localStorage.getItem(PAGE_VISIBILITY_STORAGE_KEY) !== null; } catch (e) { return false; }
+  })();
+
+  if (!hasLocalEntry || remoteUpdatedAt > pageVisibilityUpdatedAt || (pageVisibilityUpdatedAt === 0 && remoteUpdatedAt >= 0)) {
+    window.pageVisibility = normalizePageVisibility(remoteData.visibility);
+    pageVisibilityUpdatedAt = remoteUpdatedAt;
+    savePageVisibilityLocal(pageVisibilityUpdatedAt);
+    applyRoleRestrictions();
+  }
+}
+
+async function persistPageVisibilityToServer(updatedAt) {
+  const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+  if (!isLocalhost) return;
+  try {
+    await fetch('/api/page-visibility', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        visibility: normalizePageVisibility(window.pageVisibility),
+        updatedAt: Number(updatedAt) || Date.now()
+      })
+    });
+  } catch (e) {
+    console.warn('Salvataggio visibilità su server locale non riuscito (fallback localStorage attivo):', e);
+  }
+}
+
+function isPageVisibleToUsers(viewId) {
+  return window.pageVisibility[viewId] !== false;
+}
+
+function isEffectiveUserView() {
+  return currentUserRole !== 'ADMIN' || window.isAdminInUserView === true;
+}
+
+function getFirstVisibleViewForUser() {
+  const first = CONTROLLABLE_VIEWS.find(v => isPageVisibleToUsers(v));
+  return first || 'view-mappa';
+}
+
+window.updateSidebarVisibilityUI = function() {
+  const isRealAdmin = currentUserRole === 'ADMIN';
+  const effectiveUser = isEffectiveUserView();
+
+  // 1. Admin visibility bar (solo ADMIN, mai visibile a USERS)
+  const visBar = document.getElementById('adminVisibilityBar');
+  const visModeBadge = document.getElementById('visModeBadge');
+  const visModeText = document.getElementById('visModeText');
+  const btnPreviewText = document.getElementById('btnToggleUserPreviewText');
+  const visLegendRow = document.getElementById('visLegendRow');
+  const visLegendGreen = document.getElementById('visLegendGreen');
+  const visLegendRed = document.getElementById('visLegendRed');
+
+  if (visBar) {
+    visBar.style.display = isRealAdmin ? 'block' : 'none';
+    visBar.classList.toggle('preview-active', isRealAdmin && window.isAdminInUserView);
+  }
+  if (visModeBadge) {
+    const icon = visModeBadge.querySelector('i');
+    if (icon) icon.className = (isRealAdmin && window.isAdminInUserView) ? 'ph ph-user-focus' : 'ph ph-eye';
+  }
+  if (visModeText) {
+    visModeText.textContent = (isRealAdmin && window.isAdminInUserView) ? _t('vis.preview_mode') : _t('vis.admin_mode');
+  }
+  if (btnPreviewText) {
+    btnPreviewText.textContent = (isRealAdmin && window.isAdminInUserView) ? _t('vis.btn_to_admin') : _t('vis.btn_to_user');
+  }
+  if (visLegendRow) {
+    visLegendRow.style.display = (isRealAdmin && !window.isAdminInUserView) ? 'flex' : 'none';
+  }
+  if (visLegendGreen) visLegendGreen.textContent = _t('vis.legend_green');
+  if (visLegendRed) visLegendRed.textContent = _t('vis.legend_red');
+
+  // 2. Controllable nav items + eye buttons
+  document.querySelectorAll('.sidebar-nav .nav-item-wrapper[data-view]').forEach(wrapper => {
+    const viewId = wrapper.getAttribute('data-view');
+    const isVisible = isPageVisibleToUsers(viewId);
+    const eyeBtn = wrapper.querySelector('.nav-eye-btn');
+
+    if (effectiveUser) {
+      wrapper.classList.remove('page-hidden-for-users');
+      wrapper.style.display = isVisible ? 'flex' : 'none';
+      if (eyeBtn) eyeBtn.style.display = 'none';
+    } else {
+      wrapper.style.display = 'flex';
+      wrapper.classList.toggle('page-hidden-for-users', !isVisible);
+      if (eyeBtn) {
+        eyeBtn.style.display = 'inline-flex';
+        eyeBtn.classList.toggle('nav-eye-visible', isVisible);
+        eyeBtn.classList.toggle('nav-eye-hidden', !isVisible);
+        eyeBtn.innerHTML = isVisible ? '<i class="ph ph-eye"></i>' : '<i class="ph ph-eye-slash"></i>';
+        eyeBtn.title = isVisible ? _t('vis.tip_visible') : _t('vis.tip_hidden');
+        eyeBtn.setAttribute('aria-pressed', isVisible ? 'true' : 'false');
+      }
+    }
+  });
+
+  // 3. Hide empty section titles in effective User view
+  document.querySelectorAll('.sidebar-nav .nav-section-title[data-nav-section]').forEach(secTitle => {
+    if (!effectiveUser) {
+      secTitle.style.display = 'block';
+      return;
+    }
+    const secKey = secTitle.getAttribute('data-nav-section');
+    const wrappers = document.querySelectorAll(`.sidebar-nav .nav-item-wrapper[data-nav-section="${secKey}"]`);
+    const hasVisibleItem = Array.from(wrappers).some(w => isPageVisibleToUsers(w.getAttribute('data-view')));
+    secTitle.style.display = hasVisibleItem ? 'block' : 'none';
+  });
+
+  // 4. Strictly Admin-only section (AMMINISTRAZIONE / Gestione Password)
+  const adminNavSec = document.getElementById('navSectionAdmin');
+  const adminNavItem = document.getElementById('nav-passwords');
+  const showAdminSection = isRealAdmin && !window.isAdminInUserView;
+  if (adminNavSec) adminNavSec.style.display = showAdminSection ? 'block' : 'none';
+  if (adminNavItem) adminNavItem.style.display = showAdminSection ? 'flex' : 'none';
+};
+
+window.togglePageVisibility = function(viewId, event) {
+  if (event) {
+    event.preventDefault();
+    event.stopPropagation();
+  }
+  if (currentUserRole !== 'ADMIN') {
+    alert(_t('vis.admin_only_alert'));
+    return false;
+  }
+  if (!CONTROLLABLE_VIEWS.includes(viewId)) return false;
+
+  const isCurrentlyVisible = isPageVisibleToUsers(viewId);
+  if (isCurrentlyVisible) {
+    const visibleCount = CONTROLLABLE_VIEWS.filter(v => isPageVisibleToUsers(v)).length;
+    if (visibleCount <= 1) {
+      showToast(_t('vis.last_page_guard'));
+      return false;
+    }
+  }
+
+  const newVal = !isCurrentlyVisible;
+  window.pageVisibility[viewId] = newVal;
+  const now = Date.now();
+  pageVisibilityUpdatedAt = now;
+
+  savePageVisibilityLocal(now);
+  persistPageVisibilityToServer(now);
+  window.updateSidebarVisibilityUI();
+
+  const labelEl = document.querySelector(`.sidebar-nav .nav-item[data-view="${viewId}"] span`);
+  const pageLabel = labelEl ? labelEl.textContent.trim() : viewId;
+  showToast(_t(newVal ? 'vis.toast_visible' : 'vis.toast_hidden', { page: pageLabel }));
+  return true;
+};
+
+window.toggleAdminUserView = function(event) {
+  if (event) {
+    event.preventDefault();
+    event.stopPropagation();
+  }
+  if (currentUserRole !== 'ADMIN') return;
+  window.isAdminInUserView = !window.isAdminInUserView;
+  applyRoleRestrictions();
+};
+
 function initAuth() {
+  loadPageVisibilityLocal();
   try {
     currentUserRole = sessionStorage.getItem('sombra_mappe_role');
     currentUsername = sessionStorage.getItem('sombra_mappe_username');
@@ -69,6 +638,9 @@ function initAuth() {
 
   const overlay = document.getElementById('loginOverlay');
   if (currentUserRole && currentUsername) {
+    if (!verifyActiveSessionAccount()) {
+      return;
+    }
     if (overlay) overlay.style.display = 'none';
     const nameEl = document.getElementById('sessionUserName');
     const roleEl = document.getElementById('sessionUserRole');
@@ -76,6 +648,19 @@ function initAuth() {
     if (roleEl) {
       roleEl.textContent = currentUserRole;
       roleEl.className = `badge-role ${currentUserRole === 'ADMIN' ? 'admin' : 'user'}`;
+      const rec = getCurrentUserRecord();
+      if (rec && rec.role === 'ADMIN') {
+        roleEl.title = _t('users.perm_full_admin');
+      } else if (rec) {
+        const list = [];
+        if (rec.permissions.view) list.push(_t('users.perm_view'));
+        if (rec.permissions.export) list.push(_t('users.perm_export'));
+        if (rec.permissions.changePassword) list.push(_t('users.perm_pwd'));
+        if (rec.permissions.create) list.push(_t('users.perm_create'));
+        if (rec.permissions.edit) list.push(_t('users.perm_edit'));
+        if (rec.permissions.delete) list.push(_t('users.perm_delete'));
+        roleEl.title = list.join(', ');
+      }
     }
     applyRoleRestrictions();
   } else {
@@ -84,17 +669,19 @@ function initAuth() {
 }
 
 function applyRoleRestrictions() {
-  const adminNavSec = document.getElementById('navSectionAdmin');
-  const adminNavItem = document.getElementById('nav-passwords');
+  if (typeof window.updateSidebarVisibilityUI === 'function') {
+    window.updateSidebarVisibilityUI();
+  }
+  applyUserActionPermissions();
 
-  if (currentUserRole === 'ADMIN') {
-    if (adminNavSec) adminNavSec.style.display = 'block';
-    if (adminNavItem) adminNavItem.style.display = 'flex';
-  } else {
-    if (adminNavSec) adminNavSec.style.display = 'none';
-    if (adminNavItem) adminNavItem.style.display = 'none';
-    if (state.activeView === 'view-passwords') {
-      switchView('view-mappa');
+  if (isEffectiveUserView()) {
+    const active = state.activeView;
+    const isRestricted = active === 'view-passwords' || (CONTROLLABLE_VIEWS.includes(active) && !isPageVisibleToUsers(active));
+    if (isRestricted) {
+      const fallbackView = getFirstVisibleViewForUser();
+      if (fallbackView !== active) {
+        switchView(fallbackView);
+      }
     }
   }
 }
@@ -122,6 +709,14 @@ function setupAuthEventListeners() {
 
       const usersObj = getUsers();
       if (usersObj[u] && usersObj[u].password === p) {
+        if (usersObj[u].status === 'blocked') {
+          if (errorEl) {
+            errorEl.textContent = _t('users.blocked_login');
+            errorEl.style.display = 'block';
+          }
+          return;
+        }
+        window.isAdminInUserView = false;
         currentUserRole = usersObj[u].role;
         currentUsername = u;
         try {
@@ -137,7 +732,7 @@ function setupAuthEventListeners() {
         if (overlay) overlay.style.display = 'none';
 
         initAuth();
-        switchView('view-mappa');
+        switchView(currentUserRole === 'ADMIN' ? 'view-mappa' : getFirstVisibleViewForUser());
         showToast(`Benvenuto, ${u}!`);
       } else {
         if (errorEl) {
@@ -155,6 +750,7 @@ window.logoutApp = function() {
       sessionStorage.removeItem('sombra_mappe_role');
       sessionStorage.removeItem('sombra_mappe_username');
     } catch (e) {}
+    window.isAdminInUserView = false;
     currentUserRole = null;
     currentUsername = null;
     location.reload();
@@ -162,6 +758,10 @@ window.logoutApp = function() {
 };
 
 window.openChangePasswordModal = function() {
+  if (!window.hasUserPermission('changePassword')) {
+    showToast(_t('users.no_pwd_perm'));
+    return;
+  }
   const oldP = document.getElementById('changePwdOld');
   const newP = document.getElementById('changePwdNew');
   const confP = document.getElementById('changePwdConfirm');
@@ -178,6 +778,10 @@ window.closeChangePasswordModal = function() {
 };
 
 window.submitChangePassword = function() {
+  if (!window.hasUserPermission('changePassword')) {
+    showToast(_t('users.no_pwd_perm'));
+    return;
+  }
   const oldP = (document.getElementById('changePwdOld').value || '').trim();
   const newP = (document.getElementById('changePwdNew').value || '').trim();
   const confP = (document.getElementById('changePwdConfirm').value || '').trim();
@@ -209,6 +813,8 @@ window.submitChangePassword = function() {
   }
 
   usersObj[currentUsername].password = newP;
+  usersObj[currentUsername].passwordChangedByUser = (currentUserRole !== 'ADMIN');
+  usersObj[currentUsername].passwordUpdatedAt = new Date().toISOString();
   saveUsers(usersObj);
   closeChangePasswordModal();
   showToast('Password modificata con successo!');
@@ -222,75 +828,181 @@ window.submitChangePassword = function() {
 // ========================================================
 let visiblePasswords = new Set();
 
+function escapeHtmlSafe(str) {
+  return String(str == null ? '' : str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function escapeJsSingleQuote(str) {
+  return String(str == null ? '' : str).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+}
+
+function updateToggleAllPasswordsButton() {
+  const btn = document.getElementById('btnToggleAllPasswords');
+  const txt = document.getElementById('btnToggleAllPwdText');
+  if (!btn) return;
+  const usersObj = getUsers();
+  const keys = Object.keys(usersObj);
+  const allVisible = keys.length > 0 && keys.every(k => visiblePasswords.has(k));
+  const icon = btn.querySelector('i');
+  if (icon) icon.className = allVisible ? 'ph ph-eye-slash' : 'ph ph-eye';
+  if (txt) txt.textContent = allVisible ? _t('users.hide_all_pwd') : _t('users.show_all_pwd');
+}
+
+window.toggleAllTablePasswords = function() {
+  const usersObj = getUsers();
+  const keys = Object.keys(usersObj);
+  const allVisible = keys.length > 0 && keys.every(k => visiblePasswords.has(k));
+  if (allVisible) {
+    visiblePasswords.clear();
+  } else {
+    keys.forEach(k => visiblePasswords.add(k));
+  }
+  updateToggleAllPasswordsButton();
+  renderUsersTable();
+};
+
 window.toggleTableRowPassword = function(uname) {
   if (visiblePasswords.has(uname)) {
     visiblePasswords.delete(uname);
   } else {
     visiblePasswords.add(uname);
   }
-  const searchInput = document.getElementById('userSearchInput');
-  renderUsersTable(searchInput ? searchInput.value : '');
+  updateToggleAllPasswordsButton();
+  renderUsersTable();
 };
 
-window.renderUsersTable = function(filterQuery = '') {
+function renderPermissionsPills(data) {
+  if (data.role === 'ADMIN') {
+    return `<div class="perm-pills-wrap"><span class="perm-pill perm-pill-admin"><i class="ph ph-crown"></i> ${escapeHtmlSafe(_t('users.perm_full_admin'))}</span></div>`;
+  }
+  const p = data.permissions || DEFAULT_USER_PERMISSIONS;
+  const pills = [];
+  pills.push(`<span class="perm-pill perm-pill-view">${escapeHtmlSafe(_t('users.perm_view'))}</span>`);
+  if (p.export) pills.push(`<span class="perm-pill perm-pill-export">${escapeHtmlSafe(_t('users.perm_export'))}</span>`);
+  if (p.changePassword) pills.push(`<span class="perm-pill perm-pill-pwd">${escapeHtmlSafe(_t('users.perm_pwd'))}</span>`);
+  if (p.create) pills.push(`<span class="perm-pill perm-pill-write">${escapeHtmlSafe(_t('users.perm_create'))}</span>`);
+  if (p.edit) pills.push(`<span class="perm-pill perm-pill-write">${escapeHtmlSafe(_t('users.perm_edit'))}</span>`);
+  if (p.delete) pills.push(`<span class="perm-pill perm-pill-write">${escapeHtmlSafe(_t('users.perm_delete'))}</span>`);
+  return `<div class="perm-pills-wrap">${pills.join('')}</div>`;
+}
+
+window.renderUsersTable = function(filterQuery) {
   if (currentUserRole !== 'ADMIN') return;
   const tbody = document.getElementById('usersTableBody');
   const countEl = document.getElementById('usersRowCount');
   if (!tbody) return;
 
   const usersObj = getUsers();
-  let entries = Object.entries(usersObj);
+  const allEntries = Object.entries(usersObj);
 
-  const query = String(filterQuery || '').toLowerCase().trim();
+  // Update KPI counters across all accounts
+  const kpiTotal = document.getElementById('usersKpiTotal');
+  const kpiActive = document.getElementById('usersKpiActive');
+  const kpiBlocked = document.getElementById('usersKpiBlocked');
+  const kpiPwdChanged = document.getElementById('usersKpiPwdChanged');
+  if (kpiTotal) kpiTotal.textContent = allEntries.length;
+  if (kpiActive) kpiActive.textContent = allEntries.filter(([, d]) => d.status !== 'blocked').length;
+  if (kpiBlocked) kpiBlocked.textContent = allEntries.filter(([, d]) => d.status === 'blocked').length;
+  if (kpiPwdChanged) kpiPwdChanged.textContent = allEntries.filter(([, d]) => d.passwordChangedByUser).length;
+
+  updateToggleAllPasswordsButton();
+
+  const searchInput = document.getElementById('userSearchInput');
+  const rawQuery = (filterQuery !== undefined) ? filterQuery : (searchInput ? searchInput.value : '');
+  const query = String(rawQuery || '').toLowerCase().trim();
+  const statusFilterEl = document.getElementById('userStatusFilter');
+  const statusFilter = statusFilterEl ? statusFilterEl.value : 'all';
+
+  let entries = allEntries;
+  if (statusFilter === 'active') {
+    entries = entries.filter(([, data]) => data.status !== 'blocked');
+  } else if (statusFilter === 'blocked') {
+    entries = entries.filter(([, data]) => data.status === 'blocked');
+  }
+
   if (query) {
-    entries = entries.filter(([uname, data]) => uname.toLowerCase().includes(query) || (data.role && data.role.toLowerCase().includes(query)));
+    entries = entries.filter(([uname, data]) =>
+      uname.toLowerCase().includes(query) ||
+      (data.role && data.role.toLowerCase().includes(query)) ||
+      (data.status && data.status.toLowerCase().includes(query))
+    );
   }
 
   if (countEl) countEl.textContent = entries.length;
 
   if (entries.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:24px; color:#94a3b8;">Nessun utente trovato</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:24px; color:#94a3b8;">Nessun utente trovato</td></tr>`;
     return;
   }
 
   tbody.innerHTML = entries.map(([uname, data], idx) => {
+    const safeUname = escapeHtmlSafe(uname);
+    const jsUname = escapeJsSingleQuote(uname);
     const isVisible = visiblePasswords.has(uname);
-    const pwdDisplay = isVisible ? data.password : '••••••••';
+    const pwdDisplay = isVisible ? escapeHtmlSafe(data.password) : '••••••••';
     const isCurrent = uname.toLowerCase() === (currentUsername || '').toLowerCase();
-    const roleBadge = data.role === 'ADMIN' 
+    const isPrimaryAdmin = uname.toLowerCase() === 'admin';
+    const isBlocked = data.status === 'blocked';
+    const roleBadge = data.role === 'ADMIN'
       ? `<span class="badge-role" style="background:#083361; color:#fff;">ADMIN</span>`
       : `<span class="badge-role" style="background:#e0f2fe; color:#0369a1; border:1px solid #bae6fd;">USER</span>`;
+    const statusBadge = isBlocked
+      ? `<span class="status-badge blocked"><i class="ph ph-prohibit"></i> ${escapeHtmlSafe(_t('users.status_blocked'))}</span>`
+      : `<span class="status-badge active"><i class="ph ph-check-circle"></i> ${escapeHtmlSafe(_t('users.status_active'))}</span>`;
+    const pwdChangedTip = data.passwordUpdatedAt
+      ? `${_t('users.pwd_changed_tip')} (${new Date(data.passwordUpdatedAt).toLocaleString('it-IT')})`
+      : _t('users.pwd_changed_tip');
+    const pwdChangedBadge = data.passwordChangedByUser
+      ? `<span class="pwd-changed-badge" title="${escapeHtmlSafe(pwdChangedTip)}"><i class="ph ph-pencil-simple"></i> ${escapeHtmlSafe(_t('users.pwd_changed_badge'))}</span>`
+      : '';
+    const canProtect = !isCurrent && !isPrimaryAdmin;
 
     return `
-      <tr>
+      <tr class="${isBlocked ? 'user-row-blocked' : ''}">
         <td style="text-align:center; color:#94a3b8; font-weight:600;">${idx + 1}</td>
         <td>
           <div style="display:flex; align-items:center; gap:8px;">
-            <i class="ph ph-user" style="color:#083361; font-size:1.1rem;"></i>
-            <strong style="color:#0f172a;">${uname}</strong>
+            <i class="ph ph-user" style="color:${isBlocked ? '#dc2626' : '#083361'}; font-size:1.1rem;"></i>
+            <strong class="user-name-cell" style="color:#0f172a;">${safeUname}</strong>
             ${isCurrent ? '<span style="font-size:0.7rem; background:#dcfce7; color:#15803d; padding:2px 6px; border-radius:4px; font-weight:700;">TU</span>' : ''}
           </div>
         </td>
         <td>
-          <div class="pwd-display-box">
-            <span>${pwdDisplay}</span>
-            <button class="pwd-toggle-btn" title="${isVisible ? 'Nascondi password' : 'Mostra password'}" onclick="toggleTableRowPassword('${uname}')">
-              <i class="ph ${isVisible ? 'ph-eye-slash' : 'ph-eye'}"></i>
-            </button>
+          <div style="display:flex; align-items:center; flex-wrap:wrap; gap:4px;">
+            <div class="pwd-display-box">
+              <span>${pwdDisplay}</span>
+              <button class="pwd-toggle-btn" title="${isVisible ? 'Nascondi password' : 'Mostra password'}" onclick="toggleTableRowPassword('${jsUname}')">
+                <i class="ph ${isVisible ? 'ph-eye-slash' : 'ph-eye'}"></i>
+              </button>
+            </div>
+            ${pwdChangedBadge}
           </div>
         </td>
         <td style="text-align:center;">${roleBadge}</td>
+        <td style="text-align:center;">${statusBadge}</td>
+        <td>${renderPermissionsPills(data)}</td>
         <td style="text-align:right;">
           <div style="display:flex; justify-content:flex-end; gap:6px;">
-            <button class="table-action-btn" title="Modifica Utente / Password" onclick="openEditUserModal('${uname}', '${data.role}')">
+            <button class="table-action-btn" title="Modifica Utente / Autorizzazioni" onclick="openEditUserModal('${jsUname}')">
               <i class="ph ph-pencil-simple"></i>
             </button>
-            ${!isCurrent ? `
-              <button class="table-action-btn btn-delete" title="Elimina Utente" onclick="deleteUser('${uname}')">
+            ${canProtect ? `
+              <button class="table-action-btn ${isBlocked ? 'btn-unblock' : 'btn-block'}" title="${escapeHtmlSafe(isBlocked ? _t('users.action_unblock') : _t('users.action_block'))}" onclick="toggleBlockUser('${jsUname}')">
+                <i class="ph ${isBlocked ? 'ph-check-circle' : 'ph-prohibit'}"></i>
+              </button>
+              <button class="table-action-btn btn-delete" title="Elimina Utente" onclick="deleteUser('${jsUname}')">
                 <i class="ph ph-trash"></i>
               </button>
             ` : `
-              <button class="table-action-btn" style="opacity:0.3; cursor:not-allowed;" title="Non puoi eliminare il tuo stesso account" disabled>
+              <button class="table-action-btn" style="opacity:0.3; cursor:not-allowed;" title="${escapeHtmlSafe(isPrimaryAdmin ? _t('users.cannot_block_admin') : _t('users.cannot_block_self'))}" disabled>
+                <i class="ph ph-prohibit"></i>
+              </button>
+              <button class="table-action-btn" style="opacity:0.3; cursor:not-allowed;" title="Account protetto" disabled>
                 <i class="ph ph-trash"></i>
               </button>
             `}
@@ -301,7 +1013,124 @@ window.renderUsersTable = function(filterQuery = '') {
   }).join('');
 };
 
+window.toggleBlockUser = function(uname) {
+  if (currentUserRole !== 'ADMIN') return;
+  const key = String(uname || '').toLowerCase();
+  if (key === 'admin') {
+    alert(_t('users.cannot_block_admin'));
+    return;
+  }
+  if (key === (currentUsername || '').toLowerCase()) {
+    alert(_t('users.cannot_block_self'));
+    return;
+  }
+  const usersObj = getUsers();
+  if (!usersObj[uname]) return;
+  const isBlocked = usersObj[uname].status === 'blocked';
+  const confirmMsg = _t(isBlocked ? 'users.unblock_confirm' : 'users.block_confirm', { user: uname });
+  if (!confirm(confirmMsg)) return;
+
+  usersObj[uname].status = isBlocked ? 'active' : 'blocked';
+  saveUsers(usersObj);
+  renderUsersTable();
+  showToast(_t(isBlocked ? 'users.unblocked_toast' : 'users.blocked_toast', { user: uname }));
+};
+
 let editingUsername = null;
+
+function setPermissionCheckboxes(perms, isAdmin) {
+  const setChk = (id, checked, disabled) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.checked = Boolean(checked);
+    el.disabled = Boolean(disabled);
+    const lbl = el.closest('.perm-check-item');
+    if (lbl) lbl.classList.toggle('is-locked', Boolean(disabled));
+  };
+  setChk('permView', true, true);
+  setChk('permExport', isAdmin ? true : perms.export, isAdmin);
+  setChk('permChangePassword', isAdmin ? true : perms.changePassword, isAdmin);
+  setChk('permCreate', isAdmin ? true : perms.create, isAdmin);
+  setChk('permEdit', isAdmin ? true : perms.edit, isAdmin);
+  setChk('permDelete', isAdmin ? true : perms.delete, isAdmin);
+  setChk('permManageUsers', isAdmin, true);
+}
+
+function readPermissionCheckboxes() {
+  const isChecked = id => Boolean(document.getElementById(id) && document.getElementById(id).checked);
+  return {
+    view: true,
+    export: isChecked('permExport'),
+    changePassword: isChecked('permChangePassword'),
+    create: isChecked('permCreate'),
+    edit: isChecked('permEdit'),
+    delete: isChecked('permDelete'),
+    manageUsers: false
+  };
+}
+
+function detectPermissionPreset(role, perms) {
+  if (role === 'ADMIN') return 'full_admin';
+  const matches = preset =>
+    Boolean(perms.export) === Boolean(preset.export) &&
+    Boolean(perms.changePassword) === Boolean(preset.changePassword) &&
+    Boolean(perms.create) === Boolean(preset.create) &&
+    Boolean(perms.edit) === Boolean(preset.edit) &&
+    Boolean(perms.delete) === Boolean(preset.delete);
+  if (matches(USER_PERM_PRESETS.viewer_export)) return 'viewer_export';
+  if (matches(USER_PERM_PRESETS.viewer)) return 'viewer';
+  if (matches(USER_PERM_PRESETS.editor)) return 'editor';
+  return 'custom';
+}
+
+window.onUserModalRoleChange = function() {
+  const roleEl = document.getElementById('userInputRole');
+  const presetEl = document.getElementById('userPermPreset');
+  const adminNote = document.getElementById('userPermAdminNote');
+  const isAdmin = roleEl && roleEl.value === 'ADMIN';
+
+  if (adminNote) adminNote.style.display = isAdmin ? 'flex' : 'none';
+  if (presetEl) presetEl.disabled = isAdmin;
+
+  if (isAdmin) {
+    if (presetEl) presetEl.value = 'full_admin';
+    setPermissionCheckboxes(ADMIN_FULL_PERMISSIONS, true);
+  } else {
+    const targetPreset = (presetEl && presetEl.value !== 'full_admin' && presetEl.value !== 'custom')
+      ? presetEl.value
+      : 'viewer_export';
+    if (presetEl) presetEl.value = targetPreset;
+    setPermissionCheckboxes(USER_PERM_PRESETS[targetPreset] || DEFAULT_USER_PERMISSIONS, false);
+  }
+};
+
+window.onUserPermPresetChange = function() {
+  const roleEl = document.getElementById('userInputRole');
+  const presetEl = document.getElementById('userPermPreset');
+  if (!presetEl) return;
+  if (roleEl && roleEl.value === 'ADMIN') {
+    presetEl.value = 'full_admin';
+    setPermissionCheckboxes(ADMIN_FULL_PERMISSIONS, true);
+    return;
+  }
+  const key = presetEl.value;
+  if (key === 'full_admin') {
+    presetEl.value = 'viewer_export';
+    setPermissionCheckboxes(DEFAULT_USER_PERMISSIONS, false);
+    return;
+  }
+  if (USER_PERM_PRESETS[key]) {
+    setPermissionCheckboxes(USER_PERM_PRESETS[key], false);
+  }
+};
+
+window.onUserPermCheckboxChange = function() {
+  const roleEl = document.getElementById('userInputRole');
+  const presetEl = document.getElementById('userPermPreset');
+  if (!presetEl || (roleEl && roleEl.value === 'ADMIN')) return;
+  const currentPerms = readPermissionCheckboxes();
+  presetEl.value = detectPermissionPreset('USER', currentPerms);
+};
 
 window.openAddUserModal = function() {
   editingUsername = null;
@@ -310,21 +1139,54 @@ window.openAddUserModal = function() {
   unameInput.value = '';
   unameInput.disabled = false;
   document.getElementById('userInputPassword').value = '';
-  document.getElementById('userInputRole').value = 'USER';
+  const roleEl = document.getElementById('userInputRole');
+  const statusEl = document.getElementById('userInputStatus');
+  const presetEl = document.getElementById('userPermPreset');
+  if (roleEl) { roleEl.value = 'USER'; roleEl.disabled = false; }
+  if (statusEl) { statusEl.value = 'active'; statusEl.disabled = false; }
+  if (presetEl) { presetEl.value = 'viewer_export'; presetEl.disabled = false; }
   const hint = document.getElementById('userPwdHint');
   if (hint) hint.style.display = 'none';
+  const adminNote = document.getElementById('userPermAdminNote');
+  if (adminNote) adminNote.style.display = 'none';
+  setPermissionCheckboxes(DEFAULT_USER_PERMISSIONS, false);
   const modal = document.getElementById('userModal');
   if (modal) modal.classList.remove('hidden');
 };
 
-window.openEditUserModal = function(uname, role) {
+window.openEditUserModal = function(uname) {
+  const usersObj = getUsers();
+  const data = usersObj[uname];
+  if (!data) return;
   editingUsername = uname;
+  const isProtected = uname.toLowerCase() === 'admin' || uname.toLowerCase() === (currentUsername || '').toLowerCase();
+  const isAdmin = data.role === 'ADMIN';
+
   document.getElementById('userModalTitle').textContent = `Modifica Utente '${uname}'`;
   const unameInput = document.getElementById('userInputUsername');
   unameInput.value = uname;
   unameInput.disabled = true;
   document.getElementById('userInputPassword').value = '';
-  document.getElementById('userInputRole').value = role || 'USER';
+  const roleEl = document.getElementById('userInputRole');
+  const statusEl = document.getElementById('userInputStatus');
+  const presetEl = document.getElementById('userPermPreset');
+  const adminNote = document.getElementById('userPermAdminNote');
+
+  if (roleEl) {
+    roleEl.value = data.role || 'USER';
+    roleEl.disabled = isProtected;
+  }
+  if (statusEl) {
+    statusEl.value = isProtected ? 'active' : (data.status || 'active');
+    statusEl.disabled = isProtected;
+  }
+  if (adminNote) adminNote.style.display = isAdmin ? 'flex' : 'none';
+  if (presetEl) {
+    presetEl.value = detectPermissionPreset(data.role, data.permissions || DEFAULT_USER_PERMISSIONS);
+    presetEl.disabled = isAdmin;
+  }
+  setPermissionCheckboxes(data.permissions || DEFAULT_USER_PERMISSIONS, isAdmin);
+
   const hint = document.getElementById('userPwdHint');
   if (hint) hint.style.display = 'block';
   const modal = document.getElementById('userModal');
@@ -339,7 +1201,8 @@ window.closeUserModal = function() {
 window.saveUserData = function() {
   const uname = (document.getElementById('userInputUsername').value || '').trim().toLowerCase();
   const pwd = (document.getElementById('userInputPassword').value || '').trim();
-  const role = document.getElementById('userInputRole').value;
+  let role = document.getElementById('userInputRole').value;
+  let status = (document.getElementById('userInputStatus') ? document.getElementById('userInputStatus').value : 'active');
 
   if (!uname) {
     alert('Inserisci un Username valido.');
@@ -349,17 +1212,27 @@ window.saveUserData = function() {
   const usersObj = getUsers();
 
   if (editingUsername) {
-    // Modifica
+    const isProtected = editingUsername.toLowerCase() === 'admin' || editingUsername.toLowerCase() === (currentUsername || '').toLowerCase();
+    if (isProtected) {
+      role = 'ADMIN';
+      status = 'active';
+    }
     if (pwd) {
       usersObj[editingUsername].password = pwd;
+      usersObj[editingUsername].passwordChangedByUser = false;
+      usersObj[editingUsername].passwordUpdatedAt = new Date().toISOString();
     }
     usersObj[editingUsername].role = role;
+    usersObj[editingUsername].status = status;
+    usersObj[editingUsername].permissions = role === 'ADMIN'
+      ? { ...ADMIN_FULL_PERMISSIONS }
+      : readPermissionCheckboxes();
+
     saveUsers(usersObj);
     closeUserModal();
     renderUsersTable();
     showToast(`Utente '${editingUsername}' aggiornato con successo!`);
   } else {
-    // Nuovo
     if (!pwd) {
       alert('La password è obbligatoria per creare un nuovo utente.');
       return;
@@ -368,7 +1241,14 @@ window.saveUserData = function() {
       alert(`L'utente '${uname}' esiste già! Scegli un altro username o modifica quello esistente.`);
       return;
     }
-    usersObj[uname] = { password: pwd, role: role };
+    usersObj[uname] = {
+      password: pwd,
+      role,
+      status,
+      permissions: role === 'ADMIN' ? { ...ADMIN_FULL_PERMISSIONS } : readPermissionCheckboxes(),
+      passwordChangedByUser: false,
+      passwordUpdatedAt: new Date().toISOString()
+    };
     saveUsers(usersObj);
     closeUserModal();
     renderUsersTable();
@@ -377,6 +1257,10 @@ window.saveUserData = function() {
 };
 
 window.deleteUser = function(uname) {
+  if (uname.toLowerCase() === 'admin') {
+    alert(_t('users.cannot_block_admin'));
+    return;
+  }
   if (uname.toLowerCase() === (currentUsername || '').toLowerCase()) {
     alert('Non puoi eliminare il tuo stesso account amministratore.');
     return;
@@ -385,6 +1269,7 @@ window.deleteUser = function(uname) {
   if (confirm(`Sei sicuro di voler eliminare l'utente '${uname}'? L'accesso sarà revocato immediatamente.`)) {
     const usersObj = getUsers();
     delete usersObj[uname];
+    visiblePasswords.delete(uname);
     saveUsers(usersObj);
     renderUsersTable();
     showToast(`Utente '${uname}' eliminato.`);
@@ -2548,6 +3433,10 @@ function updateDataTable() {
 
 // Export Map directly into Excel
 async function exportMapToExcel() {
+  if (!window.hasUserPermission('edit')) {
+    showToast(_t('users.no_edit_perm'));
+    return;
+  }
   showLoading('Cattura mappa ad alta risoluzione e inserimento in Excel...');
   try {
     const mapEl = document.getElementById('map');
@@ -2970,6 +3859,10 @@ function renderChannelTable() {
 
 // Export Channel Table to Excel (.xlsx)
 function exportChannelTableToExcel() {
+  if (!window.hasUserPermission('export')) {
+    showToast(_t('users.no_export_perm'));
+    return;
+  }
   try {
     const hotelDesc = state.hotelFilter || 'Gruppo Sombra (Tutti i 4 Hotel)';
     const periodDesc = (state.yearFilter ? `Anno ${state.yearFilter}` : 'Tutti gli Anni') + (state.monthFilter ? ` - ${MONTH_NAMES[state.monthFilter] || state.monthFilter}` : '');
@@ -3031,6 +3924,10 @@ function exportChannelTableToExcel() {
 
 // Export Channel Table to PDF (.pdf)
 async function exportChannelTableToPdf() {
+  if (!window.hasUserPermission('export')) {
+    showToast(_t('users.no_export_perm'));
+    return;
+  }
   showLoading('Generazione documento PDF in corso...');
   try {
     const { jsPDF } = window.jspdf || {};
@@ -3092,6 +3989,18 @@ async function exportChannelTableToPdf() {
 
 // Switch View Function (Sidebar Navigation)
 function switchView(viewId) {
+  if (currentUserRole && isEffectiveUserView()) {
+    const isRestricted = viewId === 'view-passwords' || (CONTROLLABLE_VIEWS.includes(viewId) && !isPageVisibleToUsers(viewId));
+    if (isRestricted) {
+      const fallbackView = getFirstVisibleViewForUser();
+      if (fallbackView && fallbackView !== viewId) {
+        showToast(_t('vis.page_restricted'));
+        switchView(fallbackView);
+        return;
+      }
+    }
+  }
+
   state.activeView = viewId;
 
   // 1. Update navigation active state
@@ -3112,7 +4021,7 @@ function switchView(viewId) {
   if (viewId === 'view-mappa') {
     if (titleEl) titleEl.textContent = _t('title.mappa');
     if (subEl) subEl.textContent = _t('sub.mappa');
-    if (btnExportPng) btnExportPng.style.display = 'inline-flex';
+    if (btnExportPng) btnExportPng.style.display = window.hasUserPermission('export') ? 'inline-flex' : 'none';
     if (state.map) {
       setTimeout(() => {
         state.map.invalidateSize();
@@ -4200,6 +5109,10 @@ function renderDatabaseView() {
 
 // Export Full Database Table to Excel
 function exportDatabaseToExcel() {
+  if (!window.hasUserPermission('export')) {
+    showToast(_t('users.no_export_perm'));
+    return;
+  }
   try {
     if (!state.excelData || state.excelData.length === 0) {
       alert('Nessun dato da esportare.');
@@ -4485,6 +5398,10 @@ function setupEventListeners() {
   const btnExport = document.getElementById('btnExportExcel');
   if (btnExport) btnExport.addEventListener('click', exportMapToExcel);
   document.getElementById('btnReload').addEventListener('click', () => {
+    if (!window.hasUserPermission('edit')) {
+      showToast(_t('users.no_edit_perm'));
+      return;
+    }
     fetchExcelData(state.currentSheet, true);
     if (typeof window.reloadFinanceData === 'function') window.reloadFinanceData();
   });
@@ -4580,6 +5497,10 @@ function setupEventListeners() {
   const btnPng = document.getElementById('btnExportPng');
   if (btnPng) {
     btnPng.addEventListener('click', () => {
+      if (!window.hasUserPermission('export')) {
+        showToast(_t('users.no_export_perm'));
+        return;
+      }
       showLoading('Generazione immagine PNG ad alta risoluzione...');
       const mapSection = document.getElementById('mapSection');
       html2canvas(mapSection, { useCORS: true, allowTaint: true }).then(canvas => {
@@ -4599,6 +5520,7 @@ function setupEventListeners() {
   // 14. Drag and Drop
   window.addEventListener('dragover', e => {
     e.preventDefault();
+    if (!window.hasUserPermission('edit')) return;
     const dz = document.getElementById('dropZone');
     if (dz) dz.classList.remove('hidden');
   });
@@ -4611,6 +5533,10 @@ function setupEventListeners() {
     dzEl.addEventListener('drop', e => {
       e.preventDefault();
       dzEl.classList.add('hidden');
+      if (!window.hasUserPermission('edit')) {
+        showToast(_t('users.no_edit_perm'));
+        return;
+      }
       const file = e.dataTransfer.files[0];
       if (file) parseClientFile(file);
     });
@@ -4618,6 +5544,10 @@ function setupEventListeners() {
 }
 
 function parseClientFile(file) {
+  if (!window.hasUserPermission('edit')) {
+    showToast(_t('users.no_edit_perm'));
+    return;
+  }
   showLoading(`Caricamento file ${file.name}...`);
   const reader = new FileReader();
   reader.onload = e => {
@@ -4714,9 +5644,11 @@ window.addEventListener('DOMContentLoaded', async () => {
   if (typeof window.applyStaticTranslations === 'function') {
     window.applyStaticTranslations();
   }
+  loadPageVisibilityLocal();
   initAuth();
   initMap();
   setupEventListeners();
-  await loadGeoDatasets();
+  await Promise.all([loadUsersFromServer(), loadPageVisibilityFromServer(), loadGeoDatasets()]);
+  if (currentUsername) applyRoleRestrictions();
   await fetchExcelData();
 });

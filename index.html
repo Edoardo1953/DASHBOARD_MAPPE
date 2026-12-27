@@ -20,7 +20,7 @@
   <link rel="stylesheet" href="lib/leaflet.css">
   
   <!-- Custom Style -->
-  <link rel="stylesheet" href="style.css?v=6.7">
+  <link rel="stylesheet" href="style.css?v=6.9">
 </head>
 <body>
   <!-- Login Overlay (Accesso Riservato Sombra Suite) -->
@@ -74,61 +74,124 @@
     </div>
 
     <nav class="sidebar-nav">
+      <!-- Controllo Visibilità Pagine (Solo ADMIN) -->
+      <div id="adminVisibilityBar" class="admin-visibility-bar admin-only" style="display: none;">
+        <div class="visibility-status-row">
+          <span class="visibility-status-badge" id="visModeBadge">
+            <i class="ph ph-eye"></i>
+            <span id="visModeText">Gestione Menu</span>
+          </span>
+          <button type="button" id="btnToggleUserPreview" class="btn-preview-toggle" onclick="toggleAdminUserView(event)" title="Simula cosa vedono gli Users">
+            <i class="ph ph-arrows-left-right"></i>
+            <span id="btnToggleUserPreviewText">Vista User</span>
+          </button>
+        </div>
+        <div class="visibility-legend-row" id="visLegendRow">
+          <span class="legend-item legend-green"><i class="ph ph-eye"></i> <span id="visLegendGreen">Visibile</span></span>
+          <span class="legend-item legend-red"><i class="ph ph-eye-slash"></i> <span id="visLegendRed">Nascosto</span></span>
+        </div>
+      </div>
+
       <!-- Sezione Mappe & Territorio -->
-      <div class="nav-section-title">
+      <div class="nav-section-title" data-nav-section="mappe">
         <span>MAPPE &amp; TERRITORIO</span>
       </div>
-      <a href="#" class="nav-item active" data-view="view-mappa" id="nav-mappa">
-        <i class="ph ph-globe-hemisphere-west"></i>
-        <span>Mappe Geografiche</span>
-      </a>
+      <div class="nav-item-wrapper" data-view="view-mappa" data-nav-section="mappe">
+        <a href="#" class="nav-item active" data-view="view-mappa" id="nav-mappa">
+          <i class="ph ph-globe-hemisphere-west"></i>
+          <span>Mappe Geografiche</span>
+        </a>
+        <button type="button" class="nav-eye-btn nav-eye-visible" data-page="view-mappa" onclick="togglePageVisibility('view-mappa', event)" style="display: none;" title="Occhio VERDE · Visibile agli Users (clicca per nascondere)" aria-label="Toggle visibility">
+          <i class="ph ph-eye"></i>
+        </button>
+      </div>
 
       <!-- Sezione Analisi Presenze -->
-      <div class="nav-section-title">
+      <div class="nav-section-title" data-nav-section="analisi">
         <span>ANALISI &amp; REPORT</span>
       </div>
-      <a href="#" class="nav-item" data-view="view-clienti" id="nav-clienti">
-        <i class="ph ph-users-three"></i>
-        <span>Analisi Clienti Gruppo Sombra</span>
-      </a>
-      <a href="#" class="nav-item" data-view="view-canali" id="nav-canali">
-        <i class="ph ph-tag"></i>
-        <span>Canali &amp; Agenzie</span>
-      </a>
-      <a href="#" class="nav-item" data-view="view-database" id="nav-database">
-        <i class="ph ph-table"></i>
-        <span>Database &amp; Dati</span>
-      </a>
+      <div class="nav-item-wrapper" data-view="view-clienti" data-nav-section="analisi">
+        <a href="#" class="nav-item" data-view="view-clienti" id="nav-clienti">
+          <i class="ph ph-users-three"></i>
+          <span>Analisi Clienti Gruppo Sombra</span>
+        </a>
+        <button type="button" class="nav-eye-btn nav-eye-visible" data-page="view-clienti" onclick="togglePageVisibility('view-clienti', event)" style="display: none;" title="Occhio VERDE · Visibile agli Users (clicca per nascondere)" aria-label="Toggle visibility">
+          <i class="ph ph-eye"></i>
+        </button>
+      </div>
+      <div class="nav-item-wrapper" data-view="view-canali" data-nav-section="analisi">
+        <a href="#" class="nav-item" data-view="view-canali" id="nav-canali">
+          <i class="ph ph-tag"></i>
+          <span>Canali &amp; Agenzie</span>
+        </a>
+        <button type="button" class="nav-eye-btn nav-eye-visible" data-page="view-canali" onclick="togglePageVisibility('view-canali', event)" style="display: none;" title="Occhio VERDE · Visibile agli Users (clicca per nascondere)" aria-label="Toggle visibility">
+          <i class="ph ph-eye"></i>
+        </button>
+      </div>
+      <div class="nav-item-wrapper" data-view="view-database" data-nav-section="analisi">
+        <a href="#" class="nav-item" data-view="view-database" id="nav-database">
+          <i class="ph ph-table"></i>
+          <span>Database &amp; Dati</span>
+        </a>
+        <button type="button" class="nav-eye-btn nav-eye-visible" data-page="view-database" onclick="togglePageVisibility('view-database', event)" style="display: none;" title="Occhio VERDE · Visibile agli Users (clicca per nascondere)" aria-label="Toggle visibility">
+          <i class="ph ph-eye"></i>
+        </button>
+      </div>
 
       <!-- Sezione Analisi Finanziaria -->
-      <div class="nav-section-title">
+      <div class="nav-section-title" data-nav-section="finanza">
         <span>ANALISI FINANZIARIA</span>
       </div>
-      <a href="#" class="nav-item" data-view="view-fin-sintesi" id="nav-fin-sintesi">
-        <i class="ph ph-currency-circle-dollar"></i>
-        <span>Sintesi Ricavi &amp; Trend</span>
-      </a>
-      <a href="#" class="nav-item" data-view="view-fin-canali-cat" id="nav-fin-canali-cat">
-        <i class="ph ph-buildings"></i>
-        <span>Canali, Categorie &amp; Unità</span>
-      </a>
-      <a href="#" class="nav-item" data-view="view-fin-geografia" id="nav-fin-geografia">
-        <i class="ph ph-globe-stand"></i>
-        <span>Ricavi per Geografia</span>
-      </a>
-      <a href="#" class="nav-item" data-view="view-fin-cortesie" id="nav-fin-cortesie">
-        <i class="ph ph-gift"></i>
-        <span>Registro Cortesie (R$ 0)</span>
-      </a>
+      <div class="nav-item-wrapper" data-view="view-fin-sintesi" data-nav-section="finanza">
+        <a href="#" class="nav-item" data-view="view-fin-sintesi" id="nav-fin-sintesi">
+          <i class="ph ph-currency-circle-dollar"></i>
+          <span>Sintesi Ricavi &amp; Trend</span>
+        </a>
+        <button type="button" class="nav-eye-btn nav-eye-visible" data-page="view-fin-sintesi" onclick="togglePageVisibility('view-fin-sintesi', event)" style="display: none;" title="Occhio VERDE · Visibile agli Users (clicca per nascondere)" aria-label="Toggle visibility">
+          <i class="ph ph-eye"></i>
+        </button>
+      </div>
+      <div class="nav-item-wrapper" data-view="view-fin-canali-cat" data-nav-section="finanza">
+        <a href="#" class="nav-item" data-view="view-fin-canali-cat" id="nav-fin-canali-cat">
+          <i class="ph ph-buildings"></i>
+          <span>Canali, Categorie &amp; Unità</span>
+        </a>
+        <button type="button" class="nav-eye-btn nav-eye-visible" data-page="view-fin-canali-cat" onclick="togglePageVisibility('view-fin-canali-cat', event)" style="display: none;" title="Occhio VERDE · Visibile agli Users (clicca per nascondere)" aria-label="Toggle visibility">
+          <i class="ph ph-eye"></i>
+        </button>
+      </div>
+      <div class="nav-item-wrapper" data-view="view-fin-geografia" data-nav-section="finanza">
+        <a href="#" class="nav-item" data-view="view-fin-geografia" id="nav-fin-geografia">
+          <i class="ph ph-globe-stand"></i>
+          <span>Ricavi per Geografia</span>
+        </a>
+        <button type="button" class="nav-eye-btn nav-eye-visible" data-page="view-fin-geografia" onclick="togglePageVisibility('view-fin-geografia', event)" style="display: none;" title="Occhio VERDE · Visibile agli Users (clicca per nascondere)" aria-label="Toggle visibility">
+          <i class="ph ph-eye"></i>
+        </button>
+      </div>
+      <div class="nav-item-wrapper" data-view="view-fin-cortesie" data-nav-section="finanza">
+        <a href="#" class="nav-item" data-view="view-fin-cortesie" id="nav-fin-cortesie">
+          <i class="ph ph-gift"></i>
+          <span>Registro Cortesie (R$ 0)</span>
+        </a>
+        <button type="button" class="nav-eye-btn nav-eye-visible" data-page="view-fin-cortesie" onclick="togglePageVisibility('view-fin-cortesie', event)" style="display: none;" title="Occhio VERDE · Visibile agli Users (clicca per nascondere)" aria-label="Toggle visibility">
+          <i class="ph ph-eye"></i>
+        </button>
+      </div>
 
       <!-- Sezione Strumenti & Sistema -->
-      <div class="nav-section-title">
+      <div class="nav-section-title" data-nav-section="strumenti">
         <span>STRUMENTI &amp; SISTEMA</span>
       </div>
-      <a href="#" class="nav-item" data-view="view-strumenti" id="nav-strumenti">
-        <i class="ph ph-wrench"></i>
-        <span>Strumenti &amp; Condivisione</span>
-      </a>
+      <div class="nav-item-wrapper" data-view="view-strumenti" data-nav-section="strumenti">
+        <a href="#" class="nav-item" data-view="view-strumenti" id="nav-strumenti">
+          <i class="ph ph-wrench"></i>
+          <span>Strumenti &amp; Condivisione</span>
+        </a>
+        <button type="button" class="nav-eye-btn nav-eye-visible" data-page="view-strumenti" onclick="togglePageVisibility('view-strumenti', event)" style="display: none;" title="Occhio VERDE · Visibile agli Users (clicca per nascondere)" aria-label="Toggle visibility">
+          <i class="ph ph-eye"></i>
+        </button>
+      </div>
 
       <!-- Sezione Amministrazione (Solo ADMIN) -->
       <div class="nav-section-title admin-only" id="navSectionAdmin" style="display: none;">
@@ -1402,24 +1465,67 @@
           <div class="admin-info-banner">
             <i class="ph ph-info" style="font-size: 1.4rem; color: #0284c7; flex-shrink: 0;"></i>
             <div>
-              <strong style="color: #0c4a6e; font-size: 0.88rem;">Regole di Sicurezza &amp; Gestione Password:</strong>
+              <strong style="color: #0c4a6e; font-size: 0.88rem;">Regole di Sicurezza, Autorizzazioni &amp; Password:</strong>
               <p style="margin: 3px 0 0 0; font-size: 0.82rem; color: #334155; line-height: 1.45;">
-                Gli <strong>Users</strong> esterni possono modificare autonomamente la loro password dal menu in basso a sinistra (pulsante <em>"Cambia Password"</em>).
-                Come <strong>ADMIN</strong>, hai il pieno controllo: puoi visualizzare in tempo reale le password assegnate o aggiornate, modificarle o eliminare l'utenza. Questa sezione non è visibile agli Users standard.
+                L'<strong>ADMIN</strong> dispone di tutti i diritti completi (visione, creazione, modifica, cancellazione dati e gestione Users/Password) e visualizza <strong>sempre tutte le password</strong> attuali degli utenti, anche dopo una loro modifica autonoma.
+                Gli <strong>Users</strong> accedono in modalità <em>sola lettura</em> (senza modifica dati), possono cambiare la propria password dopo il primo ingresso e possono essere <strong>bloccati temporaneamente</strong> o <strong>eliminati</strong> dall'Admin. Questa sezione non è visibile agli Users standard.
               </p>
+            </div>
+          </div>
+
+          <!-- KPI Summary Strip -->
+          <div class="users-kpi-strip">
+            <div class="users-kpi-mini">
+              <div class="kpi-mini-icon bg-slate"><i class="ph ph-users-three"></i></div>
+              <div class="kpi-mini-meta">
+                <span class="kpi-mini-val" id="usersKpiTotal">0</span>
+                <span class="kpi-mini-lbl">Totale Utenti</span>
+              </div>
+            </div>
+            <div class="users-kpi-mini">
+              <div class="kpi-mini-icon bg-emerald-soft"><i class="ph ph-check-circle"></i></div>
+              <div class="kpi-mini-meta">
+                <span class="kpi-mini-val" id="usersKpiActive">0</span>
+                <span class="kpi-mini-lbl">Account Attivi</span>
+              </div>
+            </div>
+            <div class="users-kpi-mini">
+              <div class="kpi-mini-icon bg-red-soft"><i class="ph ph-prohibit"></i></div>
+              <div class="kpi-mini-meta">
+                <span class="kpi-mini-val" id="usersKpiBlocked">0</span>
+                <span class="kpi-mini-lbl">Account Bloccati</span>
+              </div>
+            </div>
+            <div class="users-kpi-mini">
+              <div class="kpi-mini-icon bg-amber-soft"><i class="ph ph-key"></i></div>
+              <div class="kpi-mini-meta">
+                <span class="kpi-mini-val" id="usersKpiPwdChanged">0</span>
+                <span class="kpi-mini-lbl">Password Modificate</span>
+              </div>
             </div>
           </div>
 
           <!-- Users Table Card -->
           <div class="card mt-3">
-            <div class="table-card-header">
+            <div class="table-card-header" style="flex-wrap: wrap; gap: 12px;">
               <div>
                 <h3 class="chart-title">Elenco Credenziali Utenti (<span id="usersRowCount">0</span>)</h3>
-                <p class="chart-subtitle">Account attivi configurati per l'accesso alla Dashboard</p>
+                <p class="chart-subtitle">Account, stato, password attuali e autorizzazioni configurate per l'accesso alla Dashboard</p>
               </div>
-              <div class="search-input-wrap" style="max-width: 260px;">
-                <i class="ph ph-magnifying-glass"></i>
-                <input type="text" id="userSearchInput" class="form-control input-search" placeholder="Cerca username..." oninput="renderUsersTable(this.value)">
+              <div class="users-table-toolbar">
+                <div class="search-input-wrap" style="max-width: 220px;">
+                  <i class="ph ph-magnifying-glass"></i>
+                  <input type="text" id="userSearchInput" class="form-control input-search" placeholder="Cerca username..." oninput="renderUsersTable(this.value)">
+                </div>
+                <select id="userStatusFilter" class="form-control user-status-filter" onchange="renderUsersTable()">
+                  <option value="all">Tutti</option>
+                  <option value="active">Attivi</option>
+                  <option value="blocked">Bloccati</option>
+                </select>
+                <button type="button" id="btnToggleAllPasswords" class="btn btn-secondary btn-sm" onclick="toggleAllTablePasswords()" title="Mostra o nascondi tutte le password">
+                  <i class="ph ph-eye"></i>
+                  <span id="btnToggleAllPwdText">Mostra Tutte</span>
+                </button>
               </div>
             </div>
 
@@ -1427,11 +1533,13 @@
               <table class="channel-table users-mgmt-table">
                 <thead>
                   <tr>
-                    <th style="width: 50px; text-align: center;">#</th>
+                    <th style="width: 44px; text-align: center;">#</th>
                     <th>Username (ID Accesso)</th>
                     <th style="min-width: 180px;">Password Attuale</th>
-                    <th style="width: 130px; text-align: center;">Ruolo</th>
-                    <th style="width: 160px; text-align: right;">Azioni</th>
+                    <th style="width: 95px; text-align: center;">Ruolo</th>
+                    <th style="width: 110px; text-align: center;">Stato</th>
+                    <th style="min-width: 210px;">Autorizzazioni</th>
+                    <th style="width: 135px; text-align: right;">Azioni</th>
                   </tr>
                 </thead>
                 <tbody id="usersTableBody">
@@ -1565,13 +1673,13 @@
 
   <!-- User Modal (Nuovo / Modifica Utente) -->
   <div id="userModal" class="modal-overlay hidden">
-    <div class="modal-card modal-sm">
+    <div class="modal-card modal-user-edit">
       <div class="modal-header">
         <div class="modal-title-group">
           <span class="modal-icon">👤</span>
           <div>
             <h3 id="userModalTitle">Nuovo Utente</h3>
-            <p class="modal-subtitle">Assegna credenziali di accesso</p>
+            <p class="modal-subtitle">Assegna credenziali, stato e autorizzazioni</p>
           </div>
         </div>
         <button class="modal-close-btn" onclick="closeUserModal()" title="Chiudi">✕</button>
@@ -1586,12 +1694,71 @@
           <input type="text" id="userInputPassword" class="form-control" placeholder="Inserisci la password">
           <small id="userPwdHint" class="text-muted" style="font-size:0.75rem; display:none; margin-top:3px;">Lascia vuoto per mantenere la password attuale</small>
         </div>
-        <div class="form-group">
-          <label for="userInputRole" style="display:block; font-size:0.82rem; font-weight:700; color:#0f172a; margin-bottom:5px;">Ruolo Utente</label>
-          <select id="userInputRole" class="form-control">
-            <option value="USER">USER (Utente Esterno)</option>
-            <option value="ADMIN">ADMIN (Amministratore Completo)</option>
-          </select>
+        <div class="user-modal-grid">
+          <div class="form-group">
+            <label for="userInputRole" style="display:block; font-size:0.82rem; font-weight:700; color:#0f172a; margin-bottom:5px;">Ruolo Utente</label>
+            <select id="userInputRole" class="form-control" onchange="onUserModalRoleChange()">
+              <option value="USER">USER (Utente Esterno)</option>
+              <option value="ADMIN">ADMIN (Amministratore Completo)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="userInputStatus" style="display:block; font-size:0.82rem; font-weight:700; color:#0f172a; margin-bottom:5px;">Stato Account</label>
+            <select id="userInputStatus" class="form-control">
+              <option value="active">Attivo</option>
+              <option value="blocked">Bloccato temporaneamente</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="user-permissions-box">
+          <div class="perm-box-header">
+            <span class="perm-box-title"><i class="ph ph-shield-check"></i> Autorizzazioni &amp; Diritti</span>
+          </div>
+          <div class="form-group" style="margin-bottom: 8px;">
+            <label for="userPermPreset" style="display:block; font-size:0.75rem; font-weight:600; color:#475569; margin-bottom:4px;">Profilo Diritti Predefinito</label>
+            <select id="userPermPreset" class="form-control" onchange="onUserPermPresetChange()">
+              <option value="viewer_export">Solo Visualizzazione + Export (Default User)</option>
+              <option value="viewer">Solo Visualizzazione (Senza Export)</option>
+              <option value="editor">Editor Dati (Visione + Creazione + Modifica)</option>
+              <option value="custom">Personalizzato</option>
+              <option value="full_admin">Accesso Completo (Tutti i Diritti ADMIN)</option>
+            </select>
+          </div>
+          <div id="userPermAdminNote" class="perm-admin-note" style="display: none;">
+            <i class="ph ph-crown"></i>
+            <span>L'ADMIN possiede automaticamente tutti i diritti completi.</span>
+          </div>
+          <div class="perm-checkbox-grid">
+            <label class="perm-check-item is-locked" for="permView">
+              <input type="checkbox" id="permView" checked disabled>
+              <span>Visione Dati</span>
+            </label>
+            <label class="perm-check-item" for="permExport">
+              <input type="checkbox" id="permExport" onchange="onUserPermCheckboxChange()">
+              <span>Export Report (Excel/PDF/PNG)</span>
+            </label>
+            <label class="perm-check-item" for="permChangePassword">
+              <input type="checkbox" id="permChangePassword" onchange="onUserPermCheckboxChange()">
+              <span>Cambio Propria Password</span>
+            </label>
+            <label class="perm-check-item" for="permCreate">
+              <input type="checkbox" id="permCreate" onchange="onUserPermCheckboxChange()">
+              <span>Creazione Dati</span>
+            </label>
+            <label class="perm-check-item" for="permEdit">
+              <input type="checkbox" id="permEdit" onchange="onUserPermCheckboxChange()">
+              <span>Modifica / Ricarica Dati</span>
+            </label>
+            <label class="perm-check-item" for="permDelete">
+              <input type="checkbox" id="permDelete" onchange="onUserPermCheckboxChange()">
+              <span>Cancellazione Dati</span>
+            </label>
+            <label class="perm-check-item is-locked" id="permManageUsersLabel" for="permManageUsers">
+              <input type="checkbox" id="permManageUsers" disabled>
+              <span>Gestione Users &amp; Passwords</span>
+            </label>
+          </div>
         </div>
       </div>
       <div class="modal-footer">
@@ -1756,8 +1923,8 @@
   <script src="lib/xlsx.full.min.js"></script>
   <script src="lib/html2canvas.min.js"></script>
   <script src="lib/jspdf.umd.min.js"></script>
-  <script src="i18n.js?v=1.0"></script>
-  <script src="app.js?v=6.9"></script>
-  <script src="finance.js?v=1.1"></script>
+  <script src="i18n.js?v=1.2"></script>
+  <script src="app.js?v=7.1"></script>
+  <script src="finance.js?v=1.2"></script>
 </body>
 </html>

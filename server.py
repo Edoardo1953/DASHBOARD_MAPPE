@@ -295,6 +295,247 @@ def get_finance_data_json(force_rebuild=False):
 
     return None
 
+
+CONTROLLABLE_VIEWS = [
+    "view-mappa",
+    "view-clienti",
+    "view-canali",
+    "view-database",
+    "view-fin-sintesi",
+    "view-fin-canali-cat",
+    "view-fin-geografia",
+    "view-fin-cortesie",
+    "view-strumenti",
+]
+
+PAGE_VISIBILITY_FILE = os.path.join(BASE_DIR, "data", "page_visibility.json")
+
+
+def get_page_visibility_data():
+    """
+    Reads data/page_visibility.json and returns normalized visibility state
+    for all controllable views.
+    """
+    visibility = {view_id: True for view_id in CONTROLLABLE_VIEWS}
+    updated_at = 0
+
+    if os.path.exists(PAGE_VISIBILITY_FILE):
+        try:
+            with open(PAGE_VISIBILITY_FILE, "r", encoding="utf-8") as f:
+                raw = json.load(f)
+            if isinstance(raw, dict):
+                raw_vis = raw.get("visibility", raw)
+                if isinstance(raw_vis, dict):
+                    for view_id in CONTROLLABLE_VIEWS:
+                        if view_id in raw_vis:
+                            visibility[view_id] = bool(raw_vis[view_id])
+                try:
+                    updated_at = int(raw.get("updatedAt", 0) or 0)
+                except (TypeError, ValueError):
+                    updated_at = 0
+        except Exception as e:
+            print(f"Errore lettura {PAGE_VISIBILITY_FILE}: {e}")
+
+    return {
+        "success": True,
+        "visibility": visibility,
+        "updatedAt": updated_at,
+    }
+
+
+def save_page_visibility_data(visibility_map, updated_at=None):
+    """
+    Validates and saves page visibility configuration to data/page_visibility.json.
+    """
+    clean_vis = {view_id: True for view_id in CONTROLLABLE_VIEWS}
+    if isinstance(visibility_map, dict):
+        for view_id in CONTROLLABLE_VIEWS:
+            if view_id in visibility_map:
+                clean_vis[view_id] = bool(visibility_map[view_id])
+
+    try:
+        ts = int(updated_at) if updated_at is not None else int(datetime.now().timestamp() * 1000)
+    except (TypeError, ValueError):
+        ts = int(datetime.now().timestamp() * 1000)
+
+    payload = {
+        "visibility": clean_vis,
+        "updatedAt": ts,
+    }
+
+    try:
+        os.makedirs(os.path.dirname(PAGE_VISIBILITY_FILE), exist_ok=True)
+        with open(PAGE_VISIBILITY_FILE, "w", encoding="utf-8") as f:
+            json.dump(payload, f, ensure_ascii=False, indent=2)
+            f.write("\n")
+        return {
+            "success": True,
+            "visibility": clean_vis,
+            "updatedAt": ts,
+        }
+    except Exception as e:
+        return {
+            "success": False,
+            "error": f"Errore salvataggio visibilità pagine: {str(e)}",
+        }
+
+
+USERS_CONFIG_FILE = os.path.join(BASE_DIR, "data", "users_config.json")
+PERMISSION_KEYS = ["view", "export", "changePassword", "create", "edit", "delete", "manageUsers"]
+
+
+def normalize_user_entry(username, raw):
+    """
+    Normalizes a user account record into the full permissions schema.
+    Guarantees primary 'admin' always stays active ADMIN with full permissions.
+    """
+    uname_clean = str(username or "").strip().lower()
+    raw_dict = raw if isinstance(raw, dict) else {}
+
+    role = str(raw_dict.get("role", "USER")).strip().upper()
+    if role not in ("ADMIN", "USER"):
+        role = "USER"
+
+    status = str(raw_dict.get("status", "active")).strip().lower()
+    if status not in ("active", "blocked"):
+        status = "active"
+
+    if uname_clean == "admin":
+        role = "ADMIN"
+        status = "active"
+
+    password = str(raw_dict.get("password", "")).strip()
+    raw_perms = raw_dict.get("permissions") if isinstance(raw_dict.get("permissions"), dict) else {}
+
+    if role == "ADMIN":
+        perms = {k: True for k in PERMISSION_KEYS}
+    else:
+        perms = {
+            "view": True,
+            "export": bool(raw_perms.get("export", True)),
+            "changePassword": bool(raw_perms.get("changePassword", True)),
+            "create": bool(raw_perms.get("create", False)),
+            "edit": bool(raw_perms.get("edit", False)),
+            "delete": bool(raw_perms.get("delete", False)),
+            "manageUsers": False,
+        }
+
+    pwd_changed = bool(raw_dict.get("passwordChangedByUser", False))
+    pwd_updated_at = raw_dict.get("passwordUpdatedAt")
+    if pwd_updated_at is not None:
+        pwd_updated_at = str(pwd_updated_at)
+
+    return {
+        "password": password,
+        "role": role,
+        "status": status,
+        "permissions": perms,
+        "passwordChangedByUser": pwd_changed,
+        "passwordUpdatedAt": pwd_updated_at,
+    }
+
+
+def get_users_config_data():
+    """
+    Reads data/users_config.json and returns normalized user accounts.
+    If missing, returns users=None so the frontend keeps DEFAULT_USERS.
+    """
+    if not os.path.exists(USERS_CONFIG_FILE):
+        return {
+            "success": True,
+            "users": None,
+            "updatedAt": 0,
+        }
+
+    try:
+        with open(USERS_CONFIG_FILE, "r", encoding="utf-8") as f:
+            raw = json.load(f)
+        if not isinstance(raw, dict):
+            return {"success": True, "users": None, "updatedAt": 0}
+
+        raw_users = raw.get("users")
+        if not isinstance(raw_users, dict) or len(raw_users) == 0:
+            return {"success": True, "users": None, "updatedAt": 0}
+
+        normalized = {}
+        for uname, entry in raw_users.items():
+            key = str(uname).strip().lower()
+            if not key:
+                continue
+            normalized[key] = normalize_user_entry(key, entry)
+
+        if "admin" not in normalized:
+            normalized["admin"] = normalize_user_entry("admin", {"password": "edo2bia", "role": "ADMIN"})
+
+        try:
+            updated_at = int(raw.get("updatedAt", 0) or 0)
+        except (TypeError, ValueError):
+            updated_at = 0
+
+        return {
+            "success": True,
+            "users": normalized,
+            "updatedAt": updated_at,
+        }
+    except Exception as e:
+        print(f"Errore lettura {USERS_CONFIG_FILE}: {e}")
+        return {
+            "success": False,
+            "error": str(e),
+            "users": None,
+            "updatedAt": 0,
+        }
+
+
+def save_users_config_data(users_map, updated_at=None):
+    """
+    Validates and saves users/permissions configuration to data/users_config.json.
+    """
+    if not isinstance(users_map, dict) or len(users_map) == 0:
+        return {
+            "success": False,
+            "error": "Mappa utenti non valida o vuota.",
+        }
+
+    clean_users = {}
+    for uname, entry in users_map.items():
+        key = str(uname).strip().lower()
+        if not key:
+            continue
+        clean_users[key] = normalize_user_entry(key, entry)
+
+    if "admin" not in clean_users:
+        clean_users["admin"] = normalize_user_entry("admin", {"password": "edo2bia", "role": "ADMIN"})
+    else:
+        clean_users["admin"] = normalize_user_entry("admin", clean_users["admin"])
+
+    try:
+        ts = int(updated_at) if updated_at is not None else int(datetime.now().timestamp() * 1000)
+    except (TypeError, ValueError):
+        ts = int(datetime.now().timestamp() * 1000)
+
+    payload = {
+        "users": clean_users,
+        "updatedAt": ts,
+    }
+
+    try:
+        os.makedirs(os.path.dirname(USERS_CONFIG_FILE), exist_ok=True)
+        with open(USERS_CONFIG_FILE, "w", encoding="utf-8") as f:
+            json.dump(payload, f, ensure_ascii=False, indent=2)
+            f.write("\n")
+        return {
+            "success": True,
+            "users": clean_users,
+            "updatedAt": ts,
+        }
+    except Exception as e:
+        return {
+            "success": False,
+            "error": f"Errore salvataggio utenti: {str(e)}",
+        }
+
+
 def enrich_and_save_excel(file_path, sheet_name=None):
     """
     Checks the Excel file for any rows where CITTA is present but PAESE, REGIONE, or PROVINCIA are empty.
@@ -734,6 +975,26 @@ class MapDashboardHandler(http.server.SimpleHTTPRequestHandler):
             self.wfile.write(json.dumps(fin_payload, ensure_ascii=False).encode("utf-8"))
             return
 
+        if parsed.path == "/api/page-visibility":
+            vis_payload = get_page_visibility_data()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
+            self.end_headers()
+            self.wfile.write(json.dumps(vis_payload, ensure_ascii=False).encode("utf-8"))
+            return
+
+        if parsed.path == "/api/users":
+            users_payload = get_users_config_data()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
+            self.end_headers()
+            self.wfile.write(json.dumps(users_payload, ensure_ascii=False).encode("utf-8"))
+            return
+
         if parsed.path == "/api/status":
             excel_path = get_desktop_excel_path()
             status = {
@@ -752,6 +1013,46 @@ class MapDashboardHandler(http.server.SimpleHTTPRequestHandler):
 
     def do_POST(self):
         parsed = urllib.parse.urlparse(self.path)
+        if parsed.path == "/api/page-visibility":
+            content_length = int(self.headers.get('Content-Length', 0))
+            body = self.rfile.read(content_length)
+            try:
+                data = json.loads(body.decode('utf-8')) if body else {}
+                res = save_page_visibility_data(data.get("visibility", {}), data.get("updatedAt"))
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
+                self.end_headers()
+                self.wfile.write(json.dumps(res, ensure_ascii=False).encode("utf-8"))
+            except Exception as e:
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.end_headers()
+                self.wfile.write(json.dumps({"success": False, "error": str(e)}).encode("utf-8"))
+            return
+
+        if parsed.path == "/api/users":
+            content_length = int(self.headers.get('Content-Length', 0))
+            body = self.rfile.read(content_length)
+            try:
+                data = json.loads(body.decode('utf-8')) if body else {}
+                res = save_users_config_data(data.get("users"), data.get("updatedAt"))
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
+                self.end_headers()
+                self.wfile.write(json.dumps(res, ensure_ascii=False).encode("utf-8"))
+            except Exception as e:
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.end_headers()
+                self.wfile.write(json.dumps({"success": False, "error": str(e)}).encode("utf-8"))
+            return
+
         if parsed.path == "/api/export-excel":
             content_length = int(self.headers.get('Content-Length', 0))
             body = self.rfile.read(content_length)

@@ -1513,6 +1513,11 @@ function renderFinCortesieTableRows(list) {
 // EXCEL EXPORTS & STATIC LISTENERS
 // ========================================================
 function exportFinTableToExcel(rows, sheetName, filePrefix) {
+  if (typeof window.hasUserPermission === 'function' && !window.hasUserPermission('export')) {
+    const msg = typeof window.t === 'function' ? window.t('users.no_export_perm') : 'Export non autorizzato per il tuo profilo.';
+    if (typeof showToast === 'function') showToast(msg); else alert(msg);
+    return;
+  }
   if (typeof XLSX === 'undefined') {
     alert('Libreria Excel (XLSX) non disponibile.');
     return;
