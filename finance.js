@@ -31,6 +31,7 @@ const finState = {
     channels: [],
     units: [],
     states: [],
+    nations: [],
     cortesie: []
   }
 };
@@ -1131,6 +1132,11 @@ function renderFinUnitsTableRows(units, hasR, hasYoY) {
   `).join('');
 }
 
+function isFinUnknownCountry(pa) {
+  const s = String(pa || '').trim().toUpperCase();
+  return !s || s === 'NON INDICATO' || s === 'NON SPECIFICATO' || s === 'N/D' || s === 'NAO INFORMADO' || s === 'NÃO INFORMADO';
+}
+
 // ========================================================
 // VIEW 3: RICAVI PER GEOGRAFIA (MACRO-REGIONI, UF, NAZIONI)
 // ========================================================
@@ -1148,36 +1154,59 @@ function renderFinGeografiaView() {
   const totalMetric = hasR ? (currTotal.rev || 0) : currTotal.totalNights;
 
   const brCurr = currRows.filter(r => r.pa === 'BRASILE');
-  const extCurr = currRows.filter(r => r.pa !== 'BRASILE');
+  const extCurr = currRows.filter(r => r.pa !== 'BRASILE' && !isFinUnknownCountry(r.pa));
+  const unkCurr = currRows.filter(r => isFinUnknownCountry(r.pa));
+  const knownCurr = [...brCurr, ...extCurr];
+
   const brPrev = prevRows.filter(r => r.pa === 'BRASILE');
-  const extPrev = prevRows.filter(r => r.pa !== 'BRASILE');
+  const extPrev = prevRows.filter(r => r.pa !== 'BRASILE' && !isFinUnknownCountry(r.pa));
+  const unkPrev = prevRows.filter(r => isFinUnknownCountry(r.pa));
+  const knownPrev = [...brPrev, ...extPrev];
 
   const brAgg = finAggregateBucket(brCurr);
   const extAgg = finAggregateBucket(extCurr);
+  const unkAgg = finAggregateBucket(unkCurr);
+  const knownAgg = finAggregateBucket(knownCurr);
+
   const brPAgg = prevYear ? finAggregateBucket(brPrev) : null;
   const extPAgg = prevYear ? finAggregateBucket(extPrev) : null;
+  const unkPAgg = prevYear ? finAggregateBucket(unkPrev) : null;
+  const knownPAgg = prevYear ? finAggregateBucket(knownPrev) : null;
 
   const brMetric = hasR ? (brAgg.rev || 0) : brAgg.totalNights;
   const extMetric = hasR ? (extAgg.rev || 0) : extAgg.totalNights;
-  const brMix = totalMetric > 0 ? ((brMetric / totalMetric) * 100).toFixed(1) : '0.0';
-  const extMix = totalMetric > 0 ? ((extMetric / totalMetric) * 100).toFixed(1) : '0.0';
+  const unkMetric = hasR ? (unkAgg.rev || 0) : unkAgg.totalNights;
+  const knownMetric = brMetric + extMetric;
+
+  const brKnownMix = knownMetric > 0 ? ((brMetric / knownMetric) * 100).toFixed(1) : '0.0';
+  const brTotalMix = totalMetric > 0 ? ((brMetric / totalMetric) * 100).toFixed(1) : '0.0';
+  const extKnownMix = knownMetric > 0 ? ((extMetric / knownMetric) * 100).toFixed(1) : '0.0';
+  const extTotalMix = totalMetric > 0 ? ((extMetric / totalMetric) * 100).toFixed(1) : '0.0';
+  const knownTotalMix = totalMetric > 0 ? ((knownMetric / totalMetric) * 100).toFixed(1) : '0.0';
+  const unkTotalMix = totalMetric > 0 ? ((unkMetric / totalMetric) * 100).toFixed(1) : '0.0';
 
   const elBrRev = document.getElementById('finGeoBrRev');
   const elBrSub = document.getElementById('finGeoBrSub');
-  if (elBrRev) elBrRev.textContent = hasR ? formatBRL(brAgg.rev) : `${finFmtInt(brAgg.totalNights)} notti`;
-  if (elBrSub) elBrSub.innerHTML = `${brMix}% mix · ADR ${hasR ? formatBRL(brAgg.adr, 0) : 'N/D'} · LOS ${finFmtDec(brAgg.los, 2)}${(hasYoY && brPAgg && brPAgg.hasRev) ? ' · ' + formatYoY(brAgg.rev, brPAgg.rev) : ''}`;
+  if (elBrRev) elBrRev.textContent = hasR ? formatBRL(brAgg.rev) : `${finFmtInt(brAgg.totalNights)} ${ft('fin.nights_unit')}`;
+  if (elBrSub) elBrSub.innerHTML = `${ft('fin.geo_mix_known', { known: brKnownMix, tot: brTotalMix })} · ADR ${hasR ? formatBRL(brAgg.adr, 0) : 'N/D'} · LOS ${finFmtDec(brAgg.los, 2)}${(hasYoY && brPAgg && brPAgg.hasRev) ? ' · ' + formatYoY(brAgg.rev, brPAgg.rev) : ''}`;
 
   const elExtRev = document.getElementById('finGeoExtRev');
   const elExtSub = document.getElementById('finGeoExtSub');
-  if (elExtRev) elExtRev.textContent = hasR ? formatBRL(extAgg.rev) : `${finFmtInt(extAgg.totalNights)} notti`;
-  if (elExtSub) elExtSub.innerHTML = `${extMix}% mix · ADR ${hasR ? formatBRL(extAgg.adr, 0) : 'N/D'} · LOS ${finFmtDec(extAgg.los, 2)}${(hasYoY && extPAgg && extPAgg.hasRev) ? ' · ' + formatYoY(extAgg.rev, extPAgg.rev) : ''}`;
+  if (elExtRev) elExtRev.textContent = hasR ? formatBRL(extAgg.rev) : `${finFmtInt(extAgg.totalNights)} ${ft('fin.nights_unit')}`;
+  if (elExtSub) elExtSub.innerHTML = `${ft('fin.geo_mix_known', { known: extKnownMix, tot: extTotalMix })} · ADR ${hasR ? formatBRL(extAgg.adr, 0) : 'N/D'} · LOS ${finFmtDec(extAgg.los, 2)}${(hasYoY && extPAgg && extPAgg.hasRev) ? ' · ' + formatYoY(extAgg.rev, extPAgg.rev) : ''}`;
+
+  const elUnkRev = document.getElementById('finGeoUnkRev');
+  const elUnkSub = document.getElementById('finGeoUnkSub');
+  if (elUnkRev) elUnkRev.textContent = hasR ? formatBRL(unkAgg.rev) : `${finFmtInt(unkAgg.totalNights)} ${ft('fin.nights_unit')}`;
+  if (elUnkSub) elUnkSub.innerHTML = `${ft('fin.geo_mix_unk', { tot: unkTotalMix })} · ADR ${hasR ? formatBRL(unkAgg.adr, 0) : 'N/D'} · LOS ${finFmtDec(unkAgg.los, 2)}${(hasYoY && unkPAgg && unkPAgg.hasRev) ? ' · ' + formatYoY(unkAgg.rev, unkPAgg.rev) : ''}`;
 
   const elNR = document.getElementById('finGeoNightsRatio');
   const elNS = document.getElementById('finGeoNightsSub');
   const brNt = hasR ? brAgg.paidNights : brAgg.totalNights;
   const extNt = hasR ? extAgg.paidNights : extAgg.totalNights;
-  if (elNR) elNR.textContent = `${finFmtInt(brNt)} / ${finFmtInt(extNt)}`;
-  if (elNS) elNS.textContent = `LOS BR ${finFmtDec(brAgg.los, 2)}g · Estero ${finFmtDec(extAgg.los, 2)}g`;
+  const unkNt = hasR ? unkAgg.paidNights : unkAgg.totalNights;
+  if (elNR) elNR.textContent = `${finFmtInt(brNt)} / ${finFmtInt(extNt)} / ${finFmtInt(unkNt)}`;
+  if (elNS) elNS.textContent = ft('fin.geo_los_split', { br: finFmtDec(brAgg.los, 2), ext: finFmtDec(extAgg.los, 2), unk: finFmtDec(unkAgg.los, 2) });
 
   // Macro-Regions (Brazil)
   const macroCurr = {};
@@ -1284,43 +1313,89 @@ function renderFinGeografiaView() {
     }).join('');
   }
 
-  // Nations Table
+  // Nations Table (declared countries separated from unspecified origin)
   const natCurr = {};
   const natPrev = {};
   currRows.forEach(r => {
-    const p = r.pa || 'Non indicato';
+    if (isFinUnknownCountry(r.pa)) return;
+    const p = r.pa;
     if (!natCurr[p]) natCurr[p] = [];
     natCurr[p].push(r);
   });
   prevRows.forEach(r => {
-    const p = r.pa || 'Non indicato';
+    if (isFinUnknownCountry(r.pa)) return;
+    const p = r.pa;
     if (!natPrev[p]) natPrev[p] = [];
     natPrev[p].push(r);
   });
-  const natEntries = Object.entries(natCurr).map(([pa, arr]) => ({
+  const declaredEntries = Object.entries(natCurr).map(([pa, arr]) => ({
     pa,
     agg: finAggregateBucket(arr),
     pAgg: prevYear ? finAggregateBucket(natPrev[pa] || []) : null
   })).sort((a, b) => ((hasR ? b.agg.rev : b.agg.totalNights) || 0) - ((hasR ? a.agg.rev : a.agg.totalNights) || 0));
 
+  const extCountriesCount = declaredEntries.filter(ne => ne.pa !== 'BRASILE').length;
+  finState.lastExports.nations = [];
+
+  const buildNatExportRow = (label, group, agg, pAgg, pctDichStr, pctTotStr) => ({
+    Nazione: label,
+    Gruppo: group,
+    'Ricavi (R$)': hasR ? Math.round(agg.rev || 0) : 'N/D',
+    '% Dichiarati': pctDichStr,
+    '% Totale': pctTotStr,
+    'Delta % YoY': (hasYoY && pAgg && pAgg.hasRev) ? finYoYText(agg.rev, pAgg.rev) : '',
+    Notti: hasR ? agg.paidNights : agg.totalNights,
+    Prenotazioni: hasR ? agg.paidBookings : agg.totalBookings,
+    'ADR (R$)': (hasR && agg.adr !== null) ? Math.round(agg.adr) : 'N/D',
+    LOS: agg.los !== null ? Number(agg.los.toFixed(2)) : ''
+  });
+
+  const renderNatRow = (label, agg, pAgg, pctDichStr, pctTotStr, rowClass = '') => `
+    <tr${rowClass ? ` class="${rowClass}"` : ''}>
+      <td><strong>${label}</strong></td>
+      <td class="num"><strong>${hasR ? formatBRL(agg.rev) : 'N/D'}</strong></td>
+      <td class="num">${pctDichStr}</td>
+      <td class="num">${pctTotStr}</td>
+      <td class="num">${(hasYoY && pAgg && pAgg.hasRev) ? formatYoY(agg.rev, pAgg.rev) : '<span class="yoy-badge yoy-neutral">—</span>'}</td>
+      <td class="num">${finFmtInt(hasR ? agg.paidNights : agg.totalNights)}</td>
+      <td class="num">${finFmtInt(hasR ? agg.paidBookings : agg.totalBookings)}</td>
+      <td class="num">${(hasR && agg.adr !== null) ? formatBRL(agg.adr, 0) : 'N/D'}</td>
+      <td class="num">${agg.los !== null ? finFmtDec(agg.los, 2) : '—'}</td>
+    </tr>
+  `;
+
+  const nRowsHtml = [];
+  declaredEntries.forEach(ne => {
+    const nVal = hasR ? (ne.agg.rev || 0) : ne.agg.totalNights;
+    const pctDich = knownMetric > 0 ? `${((nVal / knownMetric) * 100).toFixed(1)}%` : '0.0%';
+    const pctTot = totalMetric > 0 ? `${((nVal / totalMetric) * 100).toFixed(1)}%` : '0.0%';
+    const label = ftc(ne.pa);
+    const group = ne.pa === 'BRASILE' ? 'Brasile' : 'Estero Dichiarato';
+    finState.lastExports.nations.push(buildNatExportRow(label, group, ne.agg, ne.pAgg, pctDich, pctTot));
+    nRowsHtml.push(renderNatRow(label, ne.agg, ne.pAgg, pctDich, pctTot));
+  });
+
+  if (extCurr.length > 0) {
+    const extSubLabel = ft('fin.geo_ext_subtotal', { n: extCountriesCount });
+    finState.lastExports.nations.push(buildNatExportRow(extSubLabel, 'Subtotale Estero', extAgg, extPAgg, `${extKnownMix}%`, `${extTotalMix}%`));
+    nRowsHtml.push(renderNatRow(extSubLabel, extAgg, extPAgg, `${extKnownMix}%`, `${extTotalMix}%`, 'fin-ext-subtotal-row'));
+  }
+
+  if (knownCurr.length > 0) {
+    const declSubLabel = ft('fin.geo_declared_subtotal');
+    finState.lastExports.nations.push(buildNatExportRow(declSubLabel, 'Totale Dichiarati', knownAgg, knownPAgg, '100.0%', `${knownTotalMix}%`));
+    nRowsHtml.push(renderNatRow(declSubLabel, knownAgg, knownPAgg, '100.0%', `${knownTotalMix}%`, 'fin-macro-row'));
+  }
+
+  if (unkCurr.length > 0) {
+    const unkLabel = ft('fin.geo_unknown_label');
+    finState.lastExports.nations.push(buildNatExportRow(unkLabel, 'Non Indicato', unkAgg, unkPAgg, '—', `${unkTotalMix}%`));
+    nRowsHtml.push(renderNatRow(unkLabel, unkAgg, unkPAgg, '—', `${unkTotalMix}%`, 'fin-unknown-row'));
+  }
+
   const nBody = document.getElementById('finNationsTableBody');
   if (nBody) {
-    nBody.innerHTML = natEntries.map(ne => {
-      const nVal = hasR ? (ne.agg.rev || 0) : ne.agg.totalNights;
-      const pctTot = totalMetric > 0 ? ((nVal / totalMetric) * 100).toFixed(1) : '0.0';
-      return `
-        <tr>
-          <td><strong>${ftc(ne.pa)}</strong></td>
-          <td class="num"><strong>${hasR ? formatBRL(ne.agg.rev) : 'N/D'}</strong></td>
-          <td class="num">${pctTot}%</td>
-          <td class="num">${(hasYoY && ne.pAgg && ne.pAgg.hasRev) ? formatYoY(ne.agg.rev, ne.pAgg.rev) : '<span class="yoy-badge yoy-neutral">—</span>'}</td>
-          <td class="num">${finFmtInt(hasR ? ne.agg.paidNights : ne.agg.totalNights)}</td>
-          <td class="num">${finFmtInt(hasR ? ne.agg.paidBookings : ne.agg.totalBookings)}</td>
-          <td class="num">${(hasR && ne.agg.adr !== null) ? formatBRL(ne.agg.adr, 0) : 'N/D'}</td>
-          <td class="num">${ne.agg.los !== null ? finFmtDec(ne.agg.los, 2) : '—'}</td>
-        </tr>
-      `;
-    }).join('');
+    nBody.innerHTML = nRowsHtml.join('');
   }
 
   // Macro-Regions Chart
@@ -1334,7 +1409,7 @@ function renderFinGeografiaView() {
         data: {
           labels: macroEntries.map(m => m.macro),
           datasets: [{
-            label: hasR ? 'Ricavi Brasile (R$)' : 'Notti Brasile',
+            label: hasR ? ft('fin.rev_br_label') : ft('fin.nights_br_label'),
             data: macroEntries.map(m => Math.round((hasR ? m.agg.rev : m.agg.totalNights) || 0)),
             backgroundColor: macroEntries.map((_, i) => mrColors[i % mrColors.length]),
             borderRadius: 6
@@ -1563,5 +1638,6 @@ function bindFinStaticListeners() {
   bindExp('btnExportFinChannelsExcel', 'channels', 'Canali Operatori', 'Finanziaria_Canali');
   bindExp('btnExportFinUnitsExcel', 'units', 'Unita Appartamenti', 'Finanziaria_Unita');
   bindExp('btnExportFinGeoExcel', 'states', 'Geografia Stati UF', 'Finanziaria_Geografia');
+  bindExp('btnExportFinNationsExcel', 'nations', 'Geografia Nazioni', 'Finanziaria_Nazioni');
   bindExp('btnExportFinCortesieExcel', 'cortesie', 'Cortesie R$ 0', 'Registro_Cortesie');
 }

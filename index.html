@@ -20,7 +20,7 @@
   <link rel="stylesheet" href="lib/leaflet.css">
   
   <!-- Custom Style -->
-  <link rel="stylesheet" href="style.css?v=7.2">
+  <link rel="stylesheet" href="style.css?v=7.4">
 </head>
 <body>
   <!-- Login Overlay (Accesso Riservato Sombra Suite) -->
@@ -1032,29 +1032,37 @@
           <div id="finFilterBarGeo" class="fin-filter-bar-host"></div>
           <div id="finNoDataBannerGeo" class="fin-info-banner" style="display: none;"></div>
 
-          <div class="analytics-kpi-row">
+          <div class="analytics-kpi-row fin-geo-kpi-row">
             <div class="analytics-kpi-card fin-kpi-card">
               <div class="kpi-icon-wrap bg-emerald"><i class="ph ph-flag-banner"></i></div>
               <div class="kpi-content">
                 <span class="kpi-label">Mercato Domestico (Brasile)</span>
                 <h3 class="kpi-num" id="finGeoBrRev">-</h3>
-                <span class="kpi-sub" id="finGeoBrSub">-</span>
+                <span class="kpi-sub fin-geo-kpi-sub" id="finGeoBrSub">-</span>
               </div>
             </div>
             <div class="analytics-kpi-card fin-kpi-card">
               <div class="kpi-icon-wrap bg-blue"><i class="ph ph-airplane"></i></div>
               <div class="kpi-content">
-                <span class="kpi-label">Estero &amp; Non Specificato</span>
+                <span class="kpi-label">Mercato Estero (Dichiarato)</span>
                 <h3 class="kpi-num" id="finGeoExtRev">-</h3>
-                <span class="kpi-sub" id="finGeoExtSub">-</span>
+                <span class="kpi-sub fin-geo-kpi-sub" id="finGeoExtSub">-</span>
+              </div>
+            </div>
+            <div class="analytics-kpi-card fin-kpi-card fin-kpi-unknown">
+              <div class="kpi-icon-wrap bg-slate"><i class="ph ph-question"></i></div>
+              <div class="kpi-content">
+                <span class="kpi-label">Provenienza Non Indicata</span>
+                <h3 class="kpi-num" id="finGeoUnkRev">-</h3>
+                <span class="kpi-sub fin-geo-kpi-sub" id="finGeoUnkSub">-</span>
               </div>
             </div>
             <div class="analytics-kpi-card fin-kpi-card">
               <div class="kpi-icon-wrap bg-purple"><i class="ph ph-moon"></i></div>
               <div class="kpi-content">
-                <span class="kpi-label">Notti Brasile vs Estero</span>
+                <span class="kpi-label">Notti (BR / Estero / N/D)</span>
                 <h3 class="kpi-num" id="finGeoNightsRatio">-</h3>
-                <span class="kpi-sub" id="finGeoNightsSub">-</span>
+                <span class="kpi-sub fin-geo-kpi-sub" id="finGeoNightsSub">-</span>
               </div>
             </div>
           </div>
@@ -1138,7 +1146,12 @@
             <div class="table-card-header">
               <div>
                 <h3 class="chart-title">Ripartizione per Nazione (Brasile &amp; Estero)</h3>
-                <p class="chart-subtitle">Ricavi camere, quota % totale, confronto YoY, ADR e LOS</p>
+                <p class="chart-subtitle">Ricavi camere, quota su provenienze dichiarate (escluso Non indicato) e sul totale, YoY, ADR e LOS</p>
+              </div>
+              <div class="table-actions">
+                <button type="button" id="btnExportFinNationsExcel" class="btn btn-secondary btn-sm">
+                  <i class="ph ph-file-xls"></i> Scarica Excel
+                </button>
               </div>
             </div>
             <div class="table-responsive">
@@ -1147,6 +1160,7 @@
                   <tr>
                     <th>Nazione</th>
                     <th class="num">Ricavi</th>
+                    <th class="num">% Dich.</th>
                     <th class="num">% Tot.</th>
                     <th class="num">Δ% YoY</th>
                     <th class="num">Notti</th>
@@ -1973,8 +1987,8 @@
   <script src="lib/xlsx.full.min.js"></script>
   <script src="lib/html2canvas.min.js"></script>
   <script src="lib/jspdf.umd.min.js"></script>
-  <script src="i18n.js?v=1.6"></script>
+  <script src="i18n.js?v=1.7"></script>
   <script src="app.js?v=7.4"></script>
-  <script src="finance.js?v=1.3"></script>
+  <script src="finance.js?v=1.4"></script>
 </body>
 </html>

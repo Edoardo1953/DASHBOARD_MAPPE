@@ -2571,6 +2571,28 @@ body.sidebar-collapsed .btn-menu-hamburger {
   padding-bottom: 9px;
 }
 
+.fin-table tbody tr.fin-ext-subtotal-row {
+  background: #f0f9ff;
+  font-weight: 700;
+  color: #1e3a8a;
+}
+
+.fin-table tbody tr.fin-ext-subtotal-row td {
+  border-top: 1.5px solid #bae6fd;
+  border-bottom: 1px solid #bae6fd;
+}
+
+.fin-table tbody tr.fin-unknown-row {
+  background: #f8fafc;
+  color: #475569;
+  font-style: italic;
+}
+
+.fin-table tbody tr.fin-unknown-row td {
+  border-top: 2px dashed #94a3b8;
+  border-bottom: 1px solid #cbd5e1;
+}
+
 .fin-table tbody tr.fin-op-row td:first-child {
   padding-left: 24px;
   color: #334155;
@@ -2774,6 +2796,33 @@ body.sidebar-collapsed .btn-menu-hamburger {
 .kpi-icon-wrap.bg-purple {
   background: #faf5ff;
   color: #9333ea;
+}
+
+.kpi-icon-wrap.bg-slate {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.fin-geo-kpi-row {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.fin-kpi-card.fin-kpi-unknown {
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+}
+
+.kpi-sub.fin-geo-kpi-sub {
+  white-space: normal;
+  line-height: 1.35;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+@media (max-width: 1240px) {
+  .fin-geo-kpi-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .kpi-content {
@@ -3965,12 +4014,16 @@ body.sidebar-collapsed .btn-menu-hamburger {
   .analytics-view-container {
     padding: 10px 10px 28px 10px;
     gap: 10px;
+    max-width: 100%;
+    overflow-x: hidden;
   }
 
   .card,
   .chart-card {
     padding: 12px;
     border-radius: 12px;
+    min-width: 0;
+    max-width: 100%;
   }
 
   .structure-pills-wrap {
@@ -4049,7 +4102,7 @@ body.sidebar-collapsed .btn-menu-hamburger {
   }
 
   .charts-grid-2col {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 10px;
   }
 
@@ -4105,6 +4158,14 @@ body.sidebar-collapsed .btn-menu-hamburger {
 
   .fin-table tbody tr.fin-macro-row td:first-child {
     background: #eef2ff;
+  }
+
+  .fin-table tbody tr.fin-ext-subtotal-row td:first-child {
+    background: #f0f9ff;
+  }
+
+  .fin-table tbody tr.fin-unknown-row td:first-child {
+    background: #f8fafc;
   }
 
   .fin-table tfoot th:first-child,
