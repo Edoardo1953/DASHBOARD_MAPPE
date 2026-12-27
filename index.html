@@ -20,7 +20,7 @@
   <link rel="stylesheet" href="lib/leaflet.css">
   
   <!-- Custom Style -->
-  <link rel="stylesheet" href="style.css?v=6.9">
+  <link rel="stylesheet" href="style.css?v=7.0">
 </head>
 <body>
   <!-- Login Overlay (Accesso Riservato Sombra Suite) -->
@@ -62,7 +62,7 @@
   </div>
 
   <!-- Mobile Sidebar Overlay -->
-  <div id="mobileSidebarOverlay" class="mobile-overlay" onclick="toggleSidebar()"></div>
+  <div id="mobileSidebarOverlay" class="mobile-overlay" onclick="collapseSidebar()"></div>
 
   <!-- Left Sidebar Navigation (DASHBOARD_BRASIL Style) -->
   <aside class="sidebar" id="appSidebar">
@@ -71,6 +71,10 @@
         <img src="Loghi/logo sombra.png" alt="Sombra e Água Fresca" class="brand-logo-img">
         <span class="brand-subtitle-custom">Hotel Analytics</span>
       </div>
+      <button type="button" id="btnCollapseSidebar" class="btn-sidebar-collapse" onclick="collapseSidebar()" title="Nascondi Menu (Schermo Intero)" aria-label="Nascondi Menu">
+        <i class="ph ph-caret-double-left"></i>
+        <span>Riduci Menu</span>
+      </button>
     </div>
 
     <nav class="sidebar-nav">
@@ -242,8 +246,13 @@
     <!-- Top Bar -->
     <header class="app-top-bar">
       <div class="top-bar-left">
-        <button id="btnToggleSidebar" class="btn-icon-toggle" title="Menu Laterale" onclick="toggleSidebar()">
-          <i class="ph ph-list"></i>
+        <button type="button" id="btnToggleSidebar" class="btn-menu-hamburger" title="Mostra Menu Esteso" aria-label="Mostra Menu Esteso" aria-expanded="false" onclick="toggleSidebar()">
+          <span class="hamburger-lines" aria-hidden="true">
+            <span></span>
+            <span></span>
+            <span></span>
+          </span>
+          <span class="hamburger-label">MENU</span>
         </button>
         <div class="page-title-box">
           <h1 id="pageMainTitle">Mappe Geografiche · Provenienza Clienti</h1>
@@ -1923,8 +1932,8 @@
   <script src="lib/xlsx.full.min.js"></script>
   <script src="lib/html2canvas.min.js"></script>
   <script src="lib/jspdf.umd.min.js"></script>
-  <script src="i18n.js?v=1.3"></script>
-  <script src="app.js?v=7.1"></script>
+  <script src="i18n.js?v=1.4"></script>
+  <script src="app.js?v=7.2"></script>
   <script src="finance.js?v=1.3"></script>
 </body>
 </html>

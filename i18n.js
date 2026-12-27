@@ -263,7 +263,9 @@
       'users.cannot_block_self': 'Non puoi bloccare il tuo stesso account amministratore.',
       'users.cannot_block_admin': 'L\'account admin principale non può essere bloccato.',
       'users.action_block': 'Blocca temporaneamente',
-      'users.action_unblock': 'Riattiva utente'
+      'users.action_unblock': 'Riattiva utente',
+      'nav.collapse_tip': 'Nascondi Menu (Schermo Intero)',
+      'nav.expand_tip': 'Mostra Menu Esteso'
     },
     pt: {
       'title.mappa': 'Mapas Geográficos · Origem dos Clientes',
@@ -437,7 +439,9 @@
       'users.cannot_block_self': 'Você não pode bloquear sua própria conta de administrador.',
       'users.cannot_block_admin': 'A conta admin principal não pode ser bloqueada.',
       'users.action_block': 'Bloquear temporariamente',
-      'users.action_unblock': 'Reativar usuário'
+      'users.action_unblock': 'Reativar usuário',
+      'nav.collapse_tip': 'Recolher Menu (Tela Cheia)',
+      'nav.expand_tip': 'Mostrar Menu Expandido'
     },
     en: {
       'title.mappa': 'Geographic Maps · Guest Origin',
@@ -611,7 +615,9 @@
       'users.cannot_block_self': 'You cannot block your own administrator account.',
       'users.cannot_block_admin': 'The primary admin account cannot be blocked.',
       'users.action_block': 'Block temporarily',
-      'users.action_unblock': 'Reactivate user'
+      'users.action_unblock': 'Reactivate user',
+      'nav.collapse_tip': 'Hide Menu (Full Screen)',
+      'nav.expand_tip': 'Show Expanded Menu'
     }
   };
 
@@ -641,6 +647,7 @@
     'Gestione Password': { pt: 'Gestão de Senhas', en: 'Password Management' },
     'Cambia Password': { pt: 'Alterar Senha', en: 'Change Password' },
     'Logout': { pt: 'Sair', en: 'Log Out' },
+    'Riduci Menu': { pt: 'Recolher Menu', en: 'Hide Menu' },
     'Connesso': { pt: 'Conectado', en: 'Connected' },
     // Top bar & Map controls
     'Canali Prenotazione': { pt: 'Canais de Reserva', en: 'Booking Channels' },
