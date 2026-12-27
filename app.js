@@ -4087,23 +4087,97 @@ function switchView(viewId) {
     if (btnExportPng) btnExportPng.style.display = 'none';
   }
 
-  // Close mobile sidebar if open
-  const sidebar = document.getElementById('appSidebar');
-  const overlay = document.getElementById('mobileSidebarOverlay');
-  if (sidebar && sidebar.classList.contains('open')) {
-    sidebar.classList.remove('open');
-    if (overlay) overlay.classList.remove('active');
+  // Close mobile sidebar drawer after selecting a page on small screens
+  if (isMobileViewport() && !document.body.classList.contains('sidebar-collapsed')) {
+    setSidebarCollapsed(true, false);
   }
 }
 
-window.toggleSidebar = function() {
-  const sidebar = document.getElementById('appSidebar');
-  const overlay = document.getElementById('mobileSidebarOverlay');
-  if (sidebar) {
-    sidebar.classList.toggle('open');
-    if (overlay) overlay.classList.toggle('active', sidebar.classList.contains('open'));
+const SIDEBAR_STORAGE_KEY = 'sombra_mappe_sidebar_collapsed';
+let sidebarResizeTimer = null;
+
+function isMobileViewport() {
+  return window.innerWidth <= 900;
+}
+
+function triggerLayoutReflow() {
+  window.dispatchEvent(new Event('resize'));
+  if (state.map) {
+    state.map.invalidateSize();
+    setTimeout(() => {
+      if (state.map) state.map.invalidateSize();
+      window.dispatchEvent(new Event('resize'));
+    }, 320);
+  } else {
+    setTimeout(() => window.dispatchEvent(new Event('resize')), 320);
   }
+}
+
+function setSidebarCollapsed(collapsed, persist = true) {
+  const isCollapsed = Boolean(collapsed);
+  document.body.classList.toggle('sidebar-collapsed', isCollapsed);
+
+  const overlay = document.getElementById('mobileSidebarOverlay');
+  if (overlay) {
+    overlay.classList.toggle('active', !isCollapsed && isMobileViewport());
+  }
+
+  const toggleBtn = document.getElementById('btnToggleSidebar');
+  if (toggleBtn) {
+    toggleBtn.setAttribute('aria-expanded', String(!isCollapsed));
+    toggleBtn.title = _t('nav.expand_tip');
+    toggleBtn.setAttribute('aria-label', _t('nav.expand_tip'));
+  }
+
+  const collapseBtn = document.getElementById('btnCollapseSidebar');
+  if (collapseBtn) {
+    collapseBtn.title = _t('nav.collapse_tip');
+    collapseBtn.setAttribute('aria-label', _t('nav.collapse_tip'));
+  }
+
+  if (persist && !isMobileViewport()) {
+    try {
+      localStorage.setItem(SIDEBAR_STORAGE_KEY, isCollapsed ? '1' : '0');
+    } catch (e) {}
+  }
+
+  triggerLayoutReflow();
+}
+
+window.collapseSidebar = function() {
+  setSidebarCollapsed(true, true);
 };
+
+window.expandSidebar = function() {
+  setSidebarCollapsed(false, true);
+};
+
+window.toggleSidebar = function() {
+  setSidebarCollapsed(!document.body.classList.contains('sidebar-collapsed'), true);
+};
+
+function initSidebarState() {
+  if (isMobileViewport()) {
+    setSidebarCollapsed(true, false);
+  } else {
+    let saved = false;
+    try {
+      saved = localStorage.getItem(SIDEBAR_STORAGE_KEY) === '1';
+    } catch (e) {}
+    setSidebarCollapsed(saved, false);
+  }
+
+  window.addEventListener('resize', () => {
+    clearTimeout(sidebarResizeTimer);
+    sidebarResizeTimer = setTimeout(() => {
+      const overlay = document.getElementById('mobileSidebarOverlay');
+      if (overlay) {
+        const isOpen = !document.body.classList.contains('sidebar-collapsed');
+        overlay.classList.toggle('active', isOpen && isMobileViewport());
+      }
+    }, 120);
+  });
+}
 
 // Helper: Canonicalize Channel Name (e.g. Booking -> BOOKING.COM, Expedia -> EXPEDIA)
 function canonicalizeChannelName(rawCh) {
@@ -5468,6 +5542,9 @@ function setupEventListeners() {
       if (drawer && !drawer.classList.contains('closed')) {
         drawer.classList.add('closed');
       }
+      if (isMobileViewport() && !document.body.classList.contains('sidebar-collapsed')) {
+        setSidebarCollapsed(true, false);
+      }
     }
   });
 
@@ -5648,6 +5725,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   initAuth();
   initMap();
   setupEventListeners();
+  initSidebarState();
   await Promise.all([loadUsersFromServer(), loadPageVisibilityFromServer(), loadGeoDatasets()]);
   if (currentUsername) applyRoleRestrictions();
   await fetchExcelData();
