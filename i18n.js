@@ -857,6 +857,7 @@
     'Ripartizione per Classificazione': { pt: 'Distribuição por Classificação', en: 'Breakdown by Classification' },
     'Notti offerte per tipologia di cortesia': { pt: 'Noites oferecidas por tipo de cortesia', en: 'Complimentary nights by type' },
     'Tipologia': { pt: 'Tipo', en: 'Type' },
+    'Registro di Controllo Soggiorni a R$ 0,00 (': { pt: 'Registro de Controle de Estadias a R$ 0,00 (', en: 'Control Register of R$ 0.00 Stays (' },
     'Lista completa dei soggiorni Cortesia (esclusi nomi ospiti ed email)': { pt: 'Lista completa de estadias Cortesia (sem nomes ou e-mails)', en: 'Full list of Courtesy stays (guest names & emails excluded)' },
     'Classificazione': { pt: 'Classificação', en: 'Classification' },
     'Operatore / Canale': { pt: 'Operadora / Canal', en: 'Operator / Channel' },

@@ -1507,17 +1507,17 @@ function renderFinCortesieView() {
   const elNtSub = document.getElementById('finCortKpiNightsSub');
   const ntShare = allAgg.totalNights > 0 ? ((totalNights / allAgg.totalNights) * 100).toFixed(1) : '0.0';
   if (elNt) elNt.textContent = finFmtInt(totalNights);
-  if (elNtSub) elNtSub.textContent = `${ntShare}% sul totale notti`;
+  if (elNtSub) elNtSub.textContent = ft('fin.cort_nights_total', { pct: ntShare });
 
   const elIn = document.getElementById('finCortKpiInternal');
   const elInSub = document.getElementById('finCortKpiInternalSub');
-  if (elIn) elIn.textContent = `${finFmtInt(internalStays)} sogg.`;
-  if (elInSub) elInSub.textContent = `${finFmtInt(internalNights)} notti`;
+  if (elIn) elIn.textContent = `${finFmtInt(internalStays)} ${ft('fin.stays_unit')}`;
+  if (elInSub) elInSub.textContent = `${finFmtInt(internalNights)} ${ft('fin.nights_unit')}`;
 
   const elOt = document.getElementById('finCortKpiOther');
   const elOtSub = document.getElementById('finCortKpiOtherSub');
-  if (elOt) elOt.textContent = `${finFmtInt(otherStays)} sogg.`;
-  if (elOtSub) elOtSub.textContent = `${finFmtInt(otherNights)} notti`;
+  if (elOt) elOt.textContent = `${finFmtInt(otherStays)} ${ft('fin.stays_unit')}`;
+  if (elOtSub) elOtSub.textContent = `${finFmtInt(otherNights)} ${ft('fin.nights_unit')}`;
 
   finState.lastExports.cortesie = cList.map(c => ({
     'Check-in': finFmtDateIT(c.ci),
@@ -1615,7 +1615,7 @@ function renderFinCortesieTableRows(list) {
 
   if (cntEl) cntEl.textContent = finFmtInt(filtered.length);
   if (filtered.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; padding:18px; color:#94a3b8;">Nessun soggiorno Cortesia (R$ 0,00) per i filtri selezionati.</td></tr>';
+    tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding:18px; color:#94a3b8;">${ft('fin.no_cortesie')}</td></tr>`;
     return;
   }
 
