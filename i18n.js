@@ -213,6 +213,7 @@
       'fin.agencies_to': 'Agenzie & T.O.',
       'fin.no_units': 'Nessuna unità trovata',
       'fin.no_cortesie': 'Nessun soggiorno Cortesia (R$ 0,00) per i filtri selezionati.',
+      'fin.cortesia_rule_body': 'Per tutti i dati caricati, quando la diaria è pari a <strong>R$ 0,00</strong> il soggiorno è classificato come <strong>CORTESIA</strong> (offerto direttamente dalla struttura) ed è <strong>escluso dal calcolo di ADR e LOS commerciali</strong>. Dati nominativi ospiti e email non sono inclusi per tutela privacy.',
       'fin.cort_nights_total': '{pct}% sul totale notti',
       'fin.cort_nights_label': 'Notti Cortesia (R$ 0)',
       'fin.nights_br_label': 'Notti Brasile',
@@ -410,6 +411,7 @@
       'fin.agencies_to': 'Agências & T.O.',
       'fin.no_units': 'Nenhuma unidade encontrada',
       'fin.no_cortesie': 'Nenhuma estadia Cortesia (R$ 0,00) para os filtros selecionados.',
+      'fin.cortesia_rule_body': 'Para todos os dados carregados, quando a diária é igual a <strong>R$ 0,00</strong>, a estadia é classificada como <strong>CORTESIA</strong> (oferecida diretamente pela propriedade) e é <strong>excluída do cálculo de ADR e LOS comerciais</strong>. Nomes de hóspedes e e-mails não são incluídos para proteção de privacidade.',
       'fin.cort_nights_total': '{pct}% do total de noites',
       'fin.cort_nights_label': 'Noites Cortesia (R$ 0)',
       'fin.nights_br_label': 'Noites Brasil',
@@ -604,6 +606,7 @@
       'fin.agencies_to': 'Agencies & T.O.',
       'fin.no_units': 'No units found',
       'fin.no_cortesie': 'No Courtesy (R$ 0.00) stays for the selected filters.',
+      'fin.cortesia_rule_body': 'For all loaded data, when the daily rate is <strong>R$ 0.00</strong>, the stay is classified as <strong>COURTESY</strong> (offered directly by the property) and is <strong>excluded from commercial ADR and LOS calculations</strong>. Guest names and emails are not included for privacy protection.',
       'fin.cort_nights_total': '{pct}% of total nights',
       'fin.cort_nights_label': 'Courtesy Nights (R$ 0)',
       'fin.nights_br_label': 'Brazil Nights',
@@ -986,6 +989,7 @@
       if (!parent) continue;
       const tag = parent.tagName;
       if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'CODE' || tag === 'PRE') continue;
+      if (parent.closest && parent.closest('[data-i18n-html]')) continue;
 
       if (!origTextMap.has(node)) {
         origTextMap.set(node, node.nodeValue);
@@ -1012,6 +1016,14 @@
       const entry = STATIC_PLACEHOLDER_MAP[orig];
       if (entry) {
         el.placeholder = currentLang === 'it' ? orig : (entry[currentLang] || orig);
+      }
+    });
+
+    // 3. Translate rich HTML blocks marked with data-i18n-html
+    document.querySelectorAll('[data-i18n-html]').forEach(el => {
+      const key = el.dataset.i18nHtml;
+      if (key) {
+        el.innerHTML = t(key);
       }
     });
 
