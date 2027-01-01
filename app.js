@@ -2608,6 +2608,119 @@ function _groupName() {
   return lang === 'pt' ? 'Grupo Sombra' : (lang === 'en' ? 'Sombra Group' : 'Gruppo Sombra');
 }
 
+// View groups for the always-visible 2-band Global Filter Dock
+const OPERATIVE_DOCK_VIEWS = ['view-mappa', 'view-clienti', 'view-canali', 'view-database'];
+const FIN_DOCK_VIEWS = ['view-fin-sintesi', 'view-fin-canali-cat', 'view-fin-geografia', 'view-fin-cortesie'];
+
+function getSortedHotelList() {
+  const hotelList = new Set();
+  if (state.availableHotels && state.availableHotels.length > 0) {
+    state.availableHotels.forEach(h => hotelList.add(h));
+  }
+  const hCol = state.columns.hotel;
+  if (hCol) {
+    state.excelData.map(r => r[hCol]).filter(Boolean).forEach(h => hotelList.add(String(h).trim()));
+  }
+  if (hotelList.size === 0) {
+    hotelList.add('SOMBRA RESORT');
+    hotelList.add('SPA SOMBRA');
+    hotelList.add('SOMBRA HOTEL');
+    hotelList.add('VILLAS SOMBRA');
+  }
+  return [...hotelList].sort();
+}
+
+function updateGlobalDockVisibility(viewId) {
+  const dock = document.getElementById('globalFilterDock');
+  if (!dock) return;
+  const shouldShow = OPERATIVE_DOCK_VIEWS.includes(viewId) || FIN_DOCK_VIEWS.includes(viewId);
+  dock.classList.toggle('dock-hidden', !shouldShow);
+}
+
+function renderOperativeGlobalDock() {
+  const structLabel = document.getElementById('dockStructureLabelText');
+  if (structLabel) structLabel.textContent = _t('structure_label');
+  const periodLabel = document.getElementById('dockPeriodLabelText');
+  if (periodLabel) periodLabel.textContent = _t('period_label');
+
+  // Band 1: Structure pills
+  const pillsWrap = document.getElementById('globalStructurePills');
+  if (pillsWrap) {
+    const sortedHotels = getSortedHotelList();
+    const activeLower = (state.hotelFilter || '').trim().toLowerCase();
+    let html = `<button type="button" class="structure-pill ${!activeLower ? 'active' : ''}" data-value="">${_t('all_structures_short')}</button>`;
+    sortedHotels.forEach(h => {
+      const isActive = activeLower && h.trim().toLowerCase() === activeLower;
+      html += `<button type="button" class="structure-pill ${isActive ? 'active' : ''}" data-value="${h}">${h}</button>`;
+    });
+    pillsWrap.innerHTML = html;
+  }
+
+  // Band 2: Year pills (chronological left-to-right)
+  const yearWrap = document.getElementById('globalYearPills');
+  if (yearWrap) {
+    const yCol = state.columns.year;
+    const years = yCol
+      ? [...new Set(state.excelData.map(r => r[yCol]).filter(v => v !== null && v !== undefined))].sort((a, b) => Number(a) - Number(b))
+      : [];
+    const activeYear = String(state.yearFilter || '');
+    let yHtml = `<button type="button" class="period-pill ${!activeYear ? 'active' : ''}" data-year="">${_t('all_years')}</button>`;
+    years.forEach(y => {
+      const isActive = String(y) === activeYear;
+      yHtml += `<button type="button" class="period-pill ${isActive ? 'active' : ''}" data-year="${y}">${y}</button>`;
+    });
+    yearWrap.innerHTML = yHtml;
+  }
+
+  // Band 2: Month pills
+  const monthWrap = document.getElementById('globalMonthPills');
+  if (monthWrap) {
+    const mCol = state.columns.month;
+    let months = mCol
+      ? [...new Set(state.excelData.map(r => r[mCol]).filter(v => v !== null && v !== undefined))].map(v => Number(v)).filter(v => !isNaN(v) && v >= 1 && v <= 12).sort((a, b) => a - b)
+      : [];
+    if (months.length === 0) {
+      months = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+    }
+    const activeMonth = String(state.monthFilter || '');
+    let mHtml = `<button type="button" class="period-pill ${!activeMonth ? 'active' : ''}" data-month="">${_t('all_months')}</button>`;
+    months.forEach(m => {
+      const isActive = String(m) === activeMonth;
+      const fullLabel = _mn(m, false) || _t('month_label', { m });
+      const shortLabel = _mn(m, true) || String(m).padStart(2, '0');
+      mHtml += `<button type="button" class="period-pill ${isActive ? 'active' : ''}" data-month="${m}" title="${fullLabel}">${shortLabel}</button>`;
+    });
+    monthWrap.innerHTML = mHtml;
+  }
+
+  // Geo filter chip only on non-map operative views
+  const geoChip = document.getElementById('clientiGeoFilterChip');
+  const geoText = document.getElementById('clientiGeoFilterText');
+  if (geoChip && geoText) {
+    const showGeo = state.activeView !== 'view-mappa' && OPERATIVE_DOCK_VIEWS.includes(state.activeView) && (state.countryFilter || state.regionFilter);
+    if (showGeo) {
+      const parts = [];
+      if (state.countryFilter) parts.push(_tc(state.countryFilter));
+      if (state.regionFilter) parts.push(state.regionFilter);
+      geoText.textContent = _t('geo_filter_active', { parts: parts.join(' · ') });
+      geoChip.style.display = 'inline-flex';
+    } else {
+      geoChip.style.display = 'none';
+    }
+  }
+}
+
+window.renderGlobalFilterDock = function() {
+  updateGlobalDockVisibility(state.activeView);
+  if (FIN_DOCK_VIEWS.includes(state.activeView)) {
+    if (typeof window.renderFinGlobalDock === 'function') {
+      window.renderFinGlobalDock();
+    }
+  } else if (OPERATIVE_DOCK_VIEWS.includes(state.activeView)) {
+    renderOperativeGlobalDock();
+  }
+};
+
 // Setup Filters and Controls
 function setupControls() {
   // 1. Hotel Selector (Gruppo Sombra / 4 Hotel Nord-Est Brasile)
@@ -2615,24 +2728,7 @@ function setupControls() {
   const hotelDropdownMenu = document.getElementById('hotelDropdownMenu');
   const hotelDropdownSelected = document.getElementById('hotelDropdownSelected');
 
-  let hotelList = new Set();
-  if (state.availableHotels && state.availableHotels.length > 0) {
-    state.availableHotels.forEach(h => hotelList.add(h));
-  }
-  
-  const hCol = state.columns.hotel;
-  if (hCol) {
-    state.excelData.map(r => r[hCol]).filter(Boolean).forEach(h => hotelList.add(String(h).trim()));
-  }
-
-  if (hotelList.size === 0) {
-    hotelList.add('SOMBRA RESORT');
-    hotelList.add('SPA SOMBRA');
-    hotelList.add('SOMBRA HOTEL');
-    hotelList.add('VILLAS SOMBRA');
-  }
-
-  const sortedHotels = [...hotelList].sort();
+  const sortedHotels = getSortedHotelList();
 
   if (hotelSelect) {
     hotelSelect.innerHTML = `<option value="">${_t('all_structures')}</option>`;
@@ -2686,21 +2782,10 @@ function setupControls() {
     });
   }
 
-  // Populate Clienti View Structure Pills & Period Filters
-  const pillsWrap = document.getElementById('clientiStructurePills');
-  if (pillsWrap) {
-    let pillsHtml = `<button type="button" class="structure-pill ${!state.hotelFilter ? 'active' : ''}" data-value="">${_t('all_structures_short')}</button>`;
-    sortedHotels.forEach(h => {
-      const isActive = state.hotelFilter && h.toLowerCase() === state.hotelFilter.toLowerCase();
-      pillsHtml += `<button type="button" class="structure-pill ${isActive ? 'active' : ''}" data-value="${h}">${h}</button>`;
-    });
-    pillsWrap.innerHTML = pillsHtml;
-  }
-
-  // 2. Year Filter (Map + Clienti)
+  // 2. Year Filter (Hidden Map Select synced with Global Dock)
   const yCol = state.columns.year;
   const years = yCol ? [...new Set(state.excelData.map(r => r[yCol]).filter(v => v !== null && v !== undefined))].sort() : [];
-  ['yearFilter', 'clientiYearFilter'].forEach(selId => {
+  ['yearFilter'].forEach(selId => {
     const sel = document.getElementById(selId);
     if (!sel) return;
     sel.innerHTML = `<option value="">${_t('all_years')}</option>`;
@@ -2713,10 +2798,10 @@ function setupControls() {
     });
   });
 
-  // 3. Month Filter (Map + Clienti)
+  // 3. Month Filter (Hidden Map Select synced with Global Dock)
   const mCol = state.columns.month;
   const months = mCol ? [...new Set(state.excelData.map(r => r[mCol]).filter(v => v !== null && v !== undefined))].sort((a,b) => Number(a)-Number(b)) : [];
-  ['monthFilter', 'clientiMonthFilter'].forEach(selId => {
+  ['monthFilter'].forEach(selId => {
     const sel = document.getElementById(selId);
     if (!sel) return;
     sel.innerHTML = `<option value="">${_t('all_months')}</option>`;
@@ -3748,38 +3833,19 @@ function syncSharedFiltersUI() {
     });
   }
 
-  // Clienti view structure pills
-  const pillsWrap = document.getElementById('clientiStructurePills');
-  if (pillsWrap) {
-    pillsWrap.querySelectorAll('.structure-pill').forEach(pill => {
-      const val = (pill.dataset.value || '').trim().toLowerCase();
-      pill.classList.toggle('active', val === activeHotelLower);
-    });
-  }
-
-  // Period selects
-  ['yearFilter', 'clientiYearFilter'].forEach(id => {
+  // Period selects (hidden map selects)
+  ['yearFilter'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.value = state.yearFilter || '';
   });
-  ['monthFilter', 'clientiMonthFilter'].forEach(id => {
+  ['monthFilter'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.value = state.monthFilter || '';
   });
 
-  // Geo filter chip in Clienti view
-  const geoChip = document.getElementById('clientiGeoFilterChip');
-  const geoText = document.getElementById('clientiGeoFilterText');
-  if (geoChip && geoText) {
-    if (state.countryFilter || state.regionFilter) {
-      const parts = [];
-      if (state.countryFilter) parts.push(_tc(state.countryFilter));
-      if (state.regionFilter) parts.push(state.regionFilter);
-      geoText.textContent = _t('geo_filter_active', { parts: parts.join(' · ') });
-      geoChip.style.display = 'inline-flex';
-    } else {
-      geoChip.style.display = 'none';
-    }
+  // Refresh the always-visible 2-band Global Filter Dock (structure + period + geo chip)
+  if (typeof window.renderGlobalFilterDock === 'function') {
+    window.renderGlobalFilterDock();
   }
 
   updateMobileMapFilterSummary();
@@ -4283,6 +4349,11 @@ function switchView(viewId) {
   }
 
   state.activeView = viewId;
+
+  // 0. Update global 2-band filter dock visibility & content
+  if (typeof window.renderGlobalFilterDock === 'function') {
+    window.renderGlobalFilterDock();
+  }
 
   // 1. Update navigation active state
   document.querySelectorAll('.sidebar-nav .nav-item').forEach(item => {
@@ -5424,7 +5495,8 @@ function renderDatabaseView() {
   }
 
   const query = (searchInput ? searchInput.value : '').toLowerCase().trim();
-  const rows = state.excelData.filter(r => {
+  const baseRows = getFilteredRows();
+  const rows = baseRows.filter(r => {
     if (!query) return true;
     return Object.values(r).some(v => v !== null && v !== undefined && String(v).toLowerCase().includes(query));
   });
@@ -5475,7 +5547,9 @@ function exportDatabaseToExcel() {
       return;
     }
     const visibleHeaders = getVisibleDbHeaders();
-    const exportData = state.excelData.map(row => {
+    const filteredDb = getFilteredRows();
+    const sourceRows = (filteredDb && filteredDb.length > 0) ? filteredDb : state.excelData;
+    const exportData = sourceRows.map(row => {
       const cleanRow = {};
       visibleHeaders.forEach(h => {
         cleanRow[h] = row[h];
@@ -5532,33 +5606,56 @@ function setupEventListeners() {
     });
   }
 
-  // Clienti view structure pills (delegated click handler)
-  const clientiPills = document.getElementById('clientiStructurePills');
-  if (clientiPills) {
-    clientiPills.addEventListener('click', e => {
+  // Always-visible Global Filter Dock (delegated click handlers for both Operative & Finance modes)
+  const globalStructPills = document.getElementById('globalStructurePills');
+  if (globalStructPills) {
+    globalStructPills.addEventListener('click', e => {
       const btn = e.target.closest('.structure-pill');
       if (!btn) return;
-      state.hotelFilter = btn.dataset.value || '';
-      syncSharedFiltersUI();
-      renderAll();
+      const val = btn.dataset.value || '';
+      if (FIN_DOCK_VIEWS.includes(state.activeView)) {
+        if (typeof window.onFinDockHotelClick === 'function') window.onFinDockHotelClick(val);
+      } else {
+        state.hotelFilter = val;
+        if (typeof window.syncFinStateFromOperative === 'function') window.syncFinStateFromOperative('hotel', val);
+        syncSharedFiltersUI();
+        renderAll();
+      }
     });
   }
 
-  // Clienti view year/month filters & geo filter clear
-  const clientiYearEl = document.getElementById('clientiYearFilter');
-  if (clientiYearEl) {
-    clientiYearEl.addEventListener('change', e => {
-      state.yearFilter = e.target.value;
-      syncSharedFiltersUI();
-      renderAll();
+  const globalYearPills = document.getElementById('globalYearPills');
+  if (globalYearPills) {
+    globalYearPills.addEventListener('click', e => {
+      const btn = e.target.closest('.period-pill');
+      if (!btn) return;
+      const val = btn.dataset.year !== undefined ? btn.dataset.year : '';
+      if (FIN_DOCK_VIEWS.includes(state.activeView)) {
+        if (typeof window.onFinDockYearClick === 'function') window.onFinDockYearClick(val || 'ALL');
+      } else {
+        state.yearFilter = val;
+        if (typeof window.syncFinStateFromOperative === 'function') window.syncFinStateFromOperative('year', val);
+        syncSharedFiltersUI();
+        renderAll();
+      }
     });
   }
-  const clientiMonthEl = document.getElementById('clientiMonthFilter');
-  if (clientiMonthEl) {
-    clientiMonthEl.addEventListener('change', e => {
-      state.monthFilter = e.target.value;
-      syncSharedFiltersUI();
-      renderAll();
+
+  const globalMonthPills = document.getElementById('globalMonthPills');
+  if (globalMonthPills) {
+    globalMonthPills.addEventListener('click', e => {
+      const btn = e.target.closest('.period-pill');
+      if (!btn) return;
+      if (FIN_DOCK_VIEWS.includes(state.activeView)) {
+        const val = btn.dataset.period !== undefined ? btn.dataset.period : 'ALL';
+        if (typeof window.onFinDockPeriodClick === 'function') window.onFinDockPeriodClick(val);
+      } else {
+        const val = btn.dataset.month !== undefined ? btn.dataset.month : '';
+        state.monthFilter = val;
+        if (typeof window.syncFinStateFromOperative === 'function') window.syncFinStateFromOperative('month', val);
+        syncSharedFiltersUI();
+        renderAll();
+      }
     });
   }
   const btnClearGeo = document.getElementById('btnClearClientiGeoFilter');

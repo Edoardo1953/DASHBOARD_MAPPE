@@ -134,6 +134,7 @@
       'period_gen_dic': 'Gen–Dic',
       'period_ytd_short': 'YTD Gen–Nov',
       'structure_label': 'Struttura:',
+      'period_label': 'Periodo:',
       'geo_filter_active': '🌐 Filtro mappa: {parts}',
       'areas_with_guests': '{n} aree con ospiti',
       'guests_per_area': 'ospiti / area',
@@ -334,6 +335,7 @@
       'period_gen_dic': 'Jan–Dez',
       'period_ytd_short': 'YTD Jan–Nov',
       'structure_label': 'Unidade:',
+      'period_label': 'Período:',
       'geo_filter_active': '🌐 Filtro do mapa: {parts}',
       'areas_with_guests': '{n} áreas com hóspedes',
       'guests_per_area': 'hóspedes / área',
@@ -527,6 +529,7 @@
       'period_gen_dic': 'Jan–Dec',
       'period_ytd_short': 'YTD Jan–Nov',
       'structure_label': 'Property:',
+      'period_label': 'Period:',
       'geo_filter_active': '🌐 Map filter: {parts}',
       'areas_with_guests': '{n} areas with guests',
       'guests_per_area': 'guests / area',
@@ -740,6 +743,7 @@
     'Totale Ospiti:': { pt: 'Total de Hóspedes:', en: 'Total Guests:' },
     // View 2: Clienti Gruppo Sombra
     'Struttura:': { pt: 'Unidade:', en: 'Property:' },
+    'Periodo:': { pt: 'Período:', en: 'Period:' },
     'Totale Ospiti Registrati': { pt: 'Total de Hóspedes Registrados', en: 'Total Registered Guests' },
     'Presenze complessive nel database': { pt: 'Presenças totais no banco de dados', en: 'Total stays in database' },
     'Struttura Più Frequentata': { pt: 'Unidade Mais Frequentada', en: 'Most Visited Property' },
@@ -1041,6 +1045,9 @@
     if (typeof renderFinFilterBars === 'function' && typeof finState !== 'undefined' && finState.loaded) {
       renderFinFilterBars();
       renderActiveFinanceView();
+    }
+    if (typeof window.renderGlobalFilterDock === 'function') {
+      window.renderGlobalFilterDock();
     }
   }
 

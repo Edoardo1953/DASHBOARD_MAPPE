@@ -20,7 +20,7 @@
   <link rel="stylesheet" href="lib/leaflet.css">
   
   <!-- Custom Style -->
-  <link rel="stylesheet" href="style.css?v=7.4">
+  <link rel="stylesheet" href="style.css?v=7.6">
 </head>
 <body>
   <!-- Login Overlay (Accesso Riservato Sombra Suite) -->
@@ -286,6 +286,34 @@
       </div>
     </header>
 
+    <!-- Always-Visible 2-Band Global Filter Dock (Struttura + Periodo) -->
+    <div id="globalFilterDock" class="global-filter-dock" role="region" aria-label="Filtri Struttura e Periodo">
+      <!-- Band 1: Struttura Sombra -->
+      <div class="dock-band dock-band-structure" id="dockStructureBand">
+        <span class="clienti-filter-label dock-band-label" id="dockStructureLabel">
+          <img src="Loghi/Sombra marca nova sfondo trasparente senza testo.png" class="control-icon-logo" alt="Sombra">
+          <span id="dockStructureLabelText">Struttura:</span>
+        </span>
+        <div class="structure-pills-wrap dock-pills-scroll" id="globalStructurePills" role="group" aria-label="Filtro struttura Gruppo Sombra"></div>
+        <div class="clienti-geo-chip" id="clientiGeoFilterChip" style="display: none;">
+          <span id="clientiGeoFilterText">🌐 Filtro mappa attivo</span>
+          <button type="button" id="btnClearClientiGeoFilter" class="clienti-geo-clear-btn" title="Rimuovi filtro territoriale">✕</button>
+        </div>
+      </div>
+      <!-- Band 2: Periodo in esame (direttamente sotto Struttura) -->
+      <div class="dock-band dock-band-period" id="dockPeriodBand">
+        <span class="clienti-filter-label dock-band-label" id="dockPeriodLabel">
+          <i class="ph ph-calendar-blank dock-period-icon"></i>
+          <span id="dockPeriodLabelText">Periodo:</span>
+        </span>
+        <div class="dock-period-controls dock-pills-scroll" id="globalPeriodControls" role="group" aria-label="Filtro periodo in esame">
+          <div class="period-pills-group" id="globalYearPills"></div>
+          <span class="period-band-divider" aria-hidden="true"></span>
+          <div class="period-pills-group" id="globalMonthPills"></div>
+        </div>
+      </div>
+    </div>
+
     <!-- App Views Container -->
     <div class="app-views-container">
       
@@ -311,7 +339,7 @@
           <aside class="map-controls-panel" id="mapControlsPanel">
             
             <!-- 4 Hotels Selector (Nord-Est Brasile) -->
-            <div class="card control-group hotel-card-highlight">
+            <div class="card control-group hotel-card-highlight moved-to-global-dock">
               <div class="section-title">
                 <span class="control-label">
                   <img src="Loghi/Sombra marca nova sfondo trasparente senza testo.png" class="control-icon-logo" alt="Sombra">
@@ -337,7 +365,7 @@
             </div>
 
             <!-- Hotel Period Temporal Filters (Anno & Mese) -->
-            <div class="card control-group hotel-period-card">
+            <div class="card control-group hotel-period-card moved-to-global-dock">
               <div class="section-title">
                 <span class="control-label">📅 Periodo Hotel</span>
                 <span class="badge-hint">Filtro Temporale</span>
@@ -474,31 +502,6 @@
       <!-- ======================================================== -->
       <section class="view-section" id="view-clienti">
         <div class="analytics-view-container">
-          <!-- Structure & Period Filter Bar -->
-          <div class="card clienti-filter-bar">
-            <div class="clienti-filter-left">
-              <span class="clienti-filter-label">
-                <img src="Loghi/Sombra marca nova sfondo trasparente senza testo.png" class="control-icon-logo" alt="Sombra">
-                Struttura:
-              </span>
-              <div class="structure-pills-wrap" id="clientiStructurePills" role="group" aria-label="Filtro struttura Gruppo Sombra">
-                <!-- Dynamically filled with Gruppo Sombra (Tutte) + 4 structures -->
-              </div>
-            </div>
-            <div class="clienti-filter-right">
-              <div class="clienti-geo-chip" id="clientiGeoFilterChip" style="display: none;">
-                <span id="clientiGeoFilterText">🌐 Filtro mappa attivo</span>
-                <button type="button" id="btnClearClientiGeoFilter" class="clienti-geo-clear-btn" title="Rimuovi filtro territoriale">✕</button>
-              </div>
-              <select id="clientiYearFilter" class="form-control clienti-period-select" title="Filtra per anno">
-                <option value="">Tutti gli Anni</option>
-              </select>
-              <select id="clientiMonthFilter" class="form-control clienti-period-select" title="Filtra per mese">
-                <option value="">Tutti i Mesi</option>
-              </select>
-            </div>
-          </div>
-
           <!-- Top KPI Cards -->
           <div class="analytics-kpi-row">
             <div class="analytics-kpi-card">
@@ -829,8 +832,14 @@
                 <thead>
                   <tr>
                     <th>Mese</th>
-                    <th class="num">Ricavi Camere</th>
-                    <th class="num">Anno Prec.</th>
+                    <th class="num" id="finMonthlyThRev">
+                      <span class="fin-th-title">Ricavi Camere</span>
+                      <span class="fin-th-year" id="finMonthlyThRevYear" data-fin-year-role="curr"></span>
+                    </th>
+                    <th class="num" id="finMonthlyThPrev">
+                      <span class="fin-th-title">Anno Prec.</span>
+                      <span class="fin-th-year" id="finMonthlyThPrevYear" data-fin-year-role="prev"></span>
+                    </th>
                     <th class="num">Δ% YoY</th>
                     <th class="num">Notti Pag.</th>
                     <th class="num">Prenot.</th>
@@ -928,9 +937,15 @@
                 <thead>
                   <tr>
                     <th>Canale / Operatore</th>
-                    <th class="num">Ricavi</th>
+                    <th class="num">
+                      <span class="fin-th-title">Ricavi</span>
+                      <span class="fin-th-year" data-fin-year-role="curr"></span>
+                    </th>
                     <th class="num">% Mix</th>
-                    <th class="num">Anno Prec.</th>
+                    <th class="num">
+                      <span class="fin-th-title">Anno Prec.</span>
+                      <span class="fin-th-year" data-fin-year-role="prev"></span>
+                    </th>
                     <th class="num">Δ% YoY</th>
                     <th class="num">Notti Pag.</th>
                     <th class="num">Pren.</th>
@@ -971,7 +986,10 @@
                       <th>Categoria</th>
                       <th>Struttura</th>
                       <th class="num">Unità</th>
-                      <th class="num">Ricavi</th>
+                      <th class="num">
+                      <span class="fin-th-title">Ricavi</span>
+                      <span class="fin-th-year" data-fin-year-role="curr"></span>
+                    </th>
                       <th class="num">% Mix</th>
                       <th class="num">Δ% YoY</th>
                       <th class="num">Notti Pag.</th>
@@ -1009,7 +1027,10 @@
                     <th>Unità / UH</th>
                     <th>Struttura</th>
                     <th>Categoria</th>
-                    <th class="num">Ricavi</th>
+                    <th class="num">
+                      <span class="fin-th-title">Ricavi</span>
+                      <span class="fin-th-year" data-fin-year-role="curr"></span>
+                    </th>
                     <th class="num">% Cat.</th>
                     <th class="num">Δ% YoY</th>
                     <th class="num">Notti Pag.</th>
@@ -1093,7 +1114,10 @@
                   <thead>
                     <tr>
                       <th>Macro-Regione</th>
-                      <th class="num">Ricavi</th>
+                      <th class="num">
+                      <span class="fin-th-title">Ricavi</span>
+                      <span class="fin-th-year" data-fin-year-role="curr"></span>
+                    </th>
                       <th class="num">% BR</th>
                       <th class="num">Δ% YoY</th>
                       <th class="num">Notti</th>
@@ -1127,7 +1151,10 @@
                     <th>UF</th>
                     <th>Stato</th>
                     <th>Macro-Regione</th>
-                    <th class="num">Ricavi</th>
+                    <th class="num">
+                      <span class="fin-th-title">Ricavi</span>
+                      <span class="fin-th-year" data-fin-year-role="curr"></span>
+                    </th>
                     <th class="num">% BR</th>
                     <th class="num">% Tot.</th>
                     <th class="num">Δ% YoY</th>
@@ -1159,7 +1186,10 @@
                 <thead>
                   <tr>
                     <th>Nazione</th>
-                    <th class="num">Ricavi</th>
+                    <th class="num">
+                      <span class="fin-th-title">Ricavi</span>
+                      <span class="fin-th-year" data-fin-year-role="curr"></span>
+                    </th>
                     <th class="num">% Dich.</th>
                     <th class="num">% Tot.</th>
                     <th class="num">Δ% YoY</th>
@@ -1987,8 +2017,8 @@
   <script src="lib/xlsx.full.min.js"></script>
   <script src="lib/html2canvas.min.js"></script>
   <script src="lib/jspdf.umd.min.js"></script>
-  <script src="i18n.js?v=1.7"></script>
-  <script src="app.js?v=7.4"></script>
-  <script src="finance.js?v=1.4"></script>
+  <script src="i18n.js?v=1.8"></script>
+  <script src="app.js?v=7.5"></script>
+  <script src="finance.js?v=1.7"></script>
 </body>
 </html>

@@ -303,88 +303,114 @@ async function loadFinanceData(forceReload = false) {
   }
 }
 
-function renderFinFilterBars() {
-  const hosts = [
-    'finFilterBarSintesi',
-    'finFilterBarCanaliCat',
-    'finFilterBarGeo',
-    'finFilterBarCortesie'
-  ];
+window.renderFinGlobalDock = function() {
+  // Always clear legacy per-view filter hosts so they occupy zero space
+  ['finFilterBarSintesi', 'finFilterBarCanaliCat', 'finFilterBarGeo', 'finFilterBarCortesie'].forEach(id => {
+    const host = document.getElementById(id);
+    if (host) host.innerHTML = '';
+  });
+
+  // Only populate the shared global dock when a finance view is currently active
+  if (typeof state !== 'undefined' && state.activeView && !String(state.activeView).startsWith('view-fin-')) {
+    return;
+  }
+
+  const structLabel = document.getElementById('dockStructureLabelText');
+  if (structLabel) structLabel.textContent = ft('structure_label');
+  const periodLabel = document.getElementById('dockPeriodLabelText');
+  if (periodLabel) periodLabel.textContent = ft('period_label');
+
+  // Hide geo filter chip on financial views
+  const geoChip = document.getElementById('clientiGeoFilterChip');
+  if (geoChip) geoChip.style.display = 'none';
+
   const hotels = (finState.meta && finState.meta.hotels) || [];
   const hasFinMap = (finState.meta && finState.meta.has_financials_by_hotel) || {};
-  const years = ((finState.meta && finState.meta.years) || []).slice().sort((a, b) => b - a);
+  const years = ((finState.meta && finState.meta.years) || []).slice().sort((a, b) => a - b);
 
-  const pillsHtml = [
-    `<button type="button" class="structure-pill ${!finState.hotelFilter ? 'active' : ''}" data-fin-hotel="">${ft('all_with_rev')}</button>`,
-    ...hotels.map(h => {
-      const hasR = Boolean(hasFinMap[h]);
-      const dotTitle = hasR ? ft('fin.dot_yes') : ft('fin.dot_no');
-      const active = finState.hotelFilter === h ? 'active' : '';
-      return `<button type="button" class="structure-pill ${active}" data-fin-hotel="${h}" title="${dotTitle}">${h}<span class="fin-has-rev-dot ${hasR ? '' : 'no-rev'}"></span></button>`;
-    })
-  ].join('');
+  // Band 1: Structure pills with green/grey monetary indicator dot
+  const structWrap = document.getElementById('globalStructurePills');
+  if (structWrap) {
+    const pillsHtml = [
+      `<button type="button" class="structure-pill ${!finState.hotelFilter ? 'active' : ''}" data-value="">${ft('all_with_rev')}</button>`,
+      ...hotels.map(h => {
+        const hasR = Boolean(hasFinMap[h]);
+        const dotTitle = hasR ? ft('fin.dot_yes') : ft('fin.dot_no');
+        const active = finState.hotelFilter === h ? 'active' : '';
+        return `<button type="button" class="structure-pill ${active}" data-value="${h}" title="${dotTitle}">${h}<span class="fin-has-rev-dot ${hasR ? '' : 'no-rev'}"></span></button>`;
+      })
+    ].join('');
+    structWrap.innerHTML = pillsHtml;
+  }
 
-  const yearOptions = [
-    ...years.map(y => `<option value="${y}" ${String(finState.yearFilter) === String(y) ? 'selected' : ''}>${ft('year_prefix', { year: y })}</option>`),
-    `<option value="ALL" ${finState.yearFilter === 'ALL' ? 'selected' : ''}>${ft('all_years')}</option>`
-  ].join('');
+  // Band 2: Year pills (chronological left-to-right)
+  const yearWrap = document.getElementById('globalYearPills');
+  if (yearWrap) {
+    const yearHtml = [
+      `<button type="button" class="period-pill ${finState.yearFilter === 'ALL' ? 'active' : ''}" data-year="ALL">${ft('all_years')}</button>`,
+      ...years.map(y => {
+        const active = String(finState.yearFilter) === String(y) ? 'active' : '';
+        return `<button type="button" class="period-pill ${active}" data-year="${y}">${y}</button>`;
+      })
+    ].join('');
+    yearWrap.innerHTML = yearHtml;
+  }
 
-  const periodOptions = [
-    `<option value="ALL" ${finState.periodFilter === 'ALL' ? 'selected' : ''}>${ft('period_full_year')}</option>`,
-    `<option value="YTD11" ${finState.periodFilter === 'YTD11' ? 'selected' : ''}>${ft('period_ytd11')}</option>`,
-    ...Array.from({ length: 12 }, (_, idx) => {
-      const m = idx + 1;
-      return `<option value="${m}" ${String(finState.periodFilter) === String(m) ? 'selected' : ''}>${fmn(m, false)}</option>`;
-    })
-  ].join('');
+  // Band 2: Period & Month pills
+  const monthWrap = document.getElementById('globalMonthPills');
+  if (monthWrap) {
+    const periodHtml = [
+      `<button type="button" class="period-pill ${finState.periodFilter === 'ALL' ? 'active' : ''}" data-period="ALL" title="${ft('period_full_year')}">${ft('period_gen_dic')}</button>`,
+      `<button type="button" class="period-pill period-pill-ytd ${finState.periodFilter === 'YTD11' ? 'active' : ''}" data-period="YTD11" title="${ft('period_ytd11')}">${ft('period_ytd_short')}</button>`,
+      ...Array.from({ length: 12 }, (_, idx) => {
+        const m = idx + 1;
+        const active = String(finState.periodFilter) === String(m) ? 'active' : '';
+        return `<button type="button" class="period-pill ${active}" data-period="${m}" title="${fmn(m, false)}">${fmn(m, true)}</button>`;
+      })
+    ].join('');
+    monthWrap.innerHTML = periodHtml;
+  }
+};
 
-  const barHtml = `
-    <div class="fin-filter-bar">
-      <div class="clienti-filter-left">
-        <span class="clienti-filter-label">
-          <i class="ph ph-buildings" style="font-size:1rem;"></i>
-          ${ft('structure_label')}
-        </span>
-        <div class="structure-pills-wrap">${pillsHtml}</div>
-      </div>
-      <div class="clienti-filter-right">
-        <select class="form-control clienti-period-select fin-year-select" title="Anno di analisi">${yearOptions}</select>
-        <select class="form-control clienti-period-select fin-period-select" title="Periodo di analisi">${periodOptions}</select>
-      </div>
-    </div>
-  `;
+window.onFinDockHotelClick = function(val) {
+  finState.hotelFilter = val || '';
+  if (typeof state !== 'undefined') {
+    state.hotelFilter = val || '';
+  }
+  window.renderFinGlobalDock();
+  renderActiveFinanceView();
+};
 
-  hosts.forEach(hostId => {
-    const el = document.getElementById(hostId);
-    if (!el) return;
-    el.innerHTML = barHtml;
+window.onFinDockYearClick = function(val) {
+  finState.yearFilter = val || 'ALL';
+  if (typeof state !== 'undefined') {
+    state.yearFilter = (finState.yearFilter === 'ALL') ? '' : String(finState.yearFilter);
+  }
+  window.renderFinGlobalDock();
+  renderActiveFinanceView();
+};
 
-    el.querySelectorAll('.structure-pill').forEach(btn => {
-      btn.addEventListener('click', () => {
-        finState.hotelFilter = btn.dataset.finHotel || '';
-        renderFinFilterBars();
-        renderActiveFinanceView();
-      });
-    });
+window.onFinDockPeriodClick = function(val) {
+  finState.periodFilter = val || 'ALL';
+  if (typeof state !== 'undefined') {
+    state.monthFilter = (finState.periodFilter === 'ALL' || finState.periodFilter === 'YTD11') ? '' : String(finState.periodFilter);
+  }
+  window.renderFinGlobalDock();
+  renderActiveFinanceView();
+};
 
-    const ySel = el.querySelector('.fin-year-select');
-    if (ySel) {
-      ySel.addEventListener('change', e => {
-        finState.yearFilter = e.target.value;
-        renderFinFilterBars();
-        renderActiveFinanceView();
-      });
-    }
+window.syncFinStateFromOperative = function(kind, val) {
+  if (kind === 'hotel') {
+    finState.hotelFilter = val || '';
+  } else if (kind === 'year') {
+    finState.yearFilter = val ? String(val) : 'ALL';
+  } else if (kind === 'month') {
+    finState.periodFilter = val ? String(val) : 'ALL';
+  }
+};
 
-    const pSel = el.querySelector('.fin-period-select');
-    if (pSel) {
-      pSel.addEventListener('change', e => {
-        finState.periodFilter = e.target.value;
-        renderFinFilterBars();
-        renderActiveFinanceView();
-      });
-    }
-  });
+function renderFinFilterBars() {
+  window.renderFinGlobalDock();
 }
 
 function updateFinNoDataBanner(bannerId) {
@@ -405,8 +431,28 @@ function updateFinNoDataBanner(bannerId) {
   }
 }
 
+function updateFinTableYearBadges() {
+  const prevYear = getFinPrevYear();
+  let currLabel = '';
+  if (finState.yearFilter !== 'ALL') {
+    currLabel = String(finState.yearFilter);
+  } else {
+    const yrs = ((finState.meta && finState.meta.years) || []).slice().sort((a, b) => a - b);
+    currLabel = yrs.length > 1 ? `${yrs[0]}–${yrs[yrs.length - 1]}` : (yrs[0] ? String(yrs[0]) : '');
+  }
+  const prevLabel = prevYear ? String(prevYear) : '';
+
+  document.querySelectorAll('[data-fin-year-role="curr"]').forEach(el => {
+    el.textContent = currLabel;
+  });
+  document.querySelectorAll('[data-fin-year-role="prev"]').forEach(el => {
+    el.textContent = prevLabel;
+  });
+}
+
 function renderActiveFinanceView() {
   if (!finState.loaded) return;
+  updateFinTableYearBadges();
   const v = finState.activeView;
   if (v === 'view-fin-sintesi') renderFinSintesiView();
   else if (v === 'view-fin-canali-cat') renderFinCanaliCatView();
@@ -419,6 +465,7 @@ window.onSwitchFinanceView = function(viewId) {
   if (!finState.loaded) {
     loadFinanceData(false);
   } else {
+    window.renderFinGlobalDock();
     renderActiveFinanceView();
   }
 };
